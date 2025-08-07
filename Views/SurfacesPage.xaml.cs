@@ -13,6 +13,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -40,55 +41,102 @@ namespace Front_essetrack.Views
         public bool IsAllSelected { get => _isAllSelected; set { _isAllSelected = value; SelectAll(value); } }
 
         public SurfacesPage()
-        {
-            _allSurfaces = new List<SurfaceViewModel>();
-            DisplayedSurfaces = new ObservableCollection<SurfaceViewModel>();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            AreaNames = new ObservableCollection<string>();
-            
-            InitializeComponent();
-            DataContext = this;
+{
+    _allSurfaces = new List<SurfaceViewModel>();
+    DisplayedSurfaces = new ObservableCollection<SurfaceViewModel>();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
+    AreaNames = new ObservableCollection<string>();
 
-            LoadSurfacesAsync();
-        }
+    InitializeComponent();
+    DataContext = this;
 
-        private async Task LoadSurfacesAsync()
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadSurfacesAsync();
+    }
+    else
+    {
+        LoadSurfacesFromCache();
+    }
+}
+
+private async void LoadSurfacesAsync()
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using (var form = new MultipartFormDataContent())
             {
-                using (HttpClient client = new HttpClient())
+                form.Add(new StringContent("getAllSurfaces"), "action");
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+                string json = await response.Content.ReadAsStringAsync();
+                var apiResponse = JsonConvert.DeserializeObject<SurfaceApiResponse>(json);
+
+                if (apiResponse?.data != null)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    using (var form = new MultipartFormDataContent())
+                    _allSurfaces = apiResponse.data.Select(s => new SurfaceViewModel
                     {
-                        form.Add(new StringContent("getAllSurfaces"), "action");
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-                        string json = await response.Content.ReadAsStringAsync();
-                        var apiResponse = JsonConvert.DeserializeObject<SurfaceApiResponse>(json);
+                        Id = s.id,
+                        SurfaceName = s.surface_name,
+                        AreaName = s.area_title,
+                    }).ToList();
 
-                        if (apiResponse?.data != null)
-                        {
-                            _allSurfaces = apiResponse.data.Select(s => new SurfaceViewModel
-                            {
-                                Id = s.id,
-                                SurfaceName = s.surface_name,
-                                AreaName = s.area_title,
-                            }).ToList();
-                        }
-                    }
-
-                    PopulateFilters();
-                    UpdateSurfacesList();
+                    // Save to cache
+                    SaveSurfacesToCache(_allSurfaces);
                 }
             }
-            catch (Exception ex)
+
+            PopulateFilters();
+            UpdateSurfacesList();
+        }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load surfaces: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void SaveSurfacesToCache(List<SurfaceViewModel> surfaces)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(surfaces);
+        Properties.Settings.Default.CachedSurfaces = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save Surfaces to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void LoadSurfacesFromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedSurfaces;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
+        {
+            var cachedSurfaces = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedData);
+            if (cachedSurfaces != null)
             {
-                MessageBox.Show($"Failed to load surfaces: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                _allSurfaces = cachedSurfaces;
+                PopulateFilters();
+                UpdateSurfacesList();
             }
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached Surfaces: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
+
         
         private void PopulateFilters()
         {

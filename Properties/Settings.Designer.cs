@@ -178,5 +178,13 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedAssignedJobs"];
             set => this["CachedAssignedJobs"] = value;
         }
+         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedSurfaces
+        {
+            get => (string)this["CachedSurfaces"];
+            set => this["CachedSurfaces"] = value;
+        }
     }   
 }
