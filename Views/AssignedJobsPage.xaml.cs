@@ -11,6 +11,7 @@ using Front_essetrack.Models;
 using Front_essetrack.payload.api;
 using Front_essetrack.payload.modelView;
 using Newtonsoft.Json;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -45,62 +46,107 @@ namespace Front_essetrack.Views
         public string SelectedStatus { get => _selectedStatus; set { _selectedStatus = value; OnFilterChanged(); } }
 
         public AssignedJobsPage()
+{
+    InitializeComponent();
+    DataContext = this;
+
+    _allAssignedJobs = new List<AssignedJobViewModel>();
+    DisplayedJobs = new ObservableCollection<AssignedJobViewModel>();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
+    Titles = new ObservableCollection<string>();
+    Jobs = new ObservableCollection<string>();
+    Statuses = new ObservableCollection<string>();
+
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadData();
+    }
+    else
+    {
+        LoadDataFromCache();
+    }
+}
+
+private async void LoadData()
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            InitializeComponent();
-            DataContext = this;
-
-            _allAssignedJobs = new List<AssignedJobViewModel>();
-            DisplayedJobs = new ObservableCollection<AssignedJobViewModel>();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            Titles = new ObservableCollection<string>();
-            Jobs = new ObservableCollection<string>();
-            Statuses = new ObservableCollection<string>();
-
-            LoadData();
-        }
-
-        private async void LoadData()
-        {
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using (var form = new MultipartFormDataContent())
             {
-                using (HttpClient client = new HttpClient())
+                form.Add(new StringContent("getAllJobsbyCompanyID"), "action");
+
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+                string json = await response.Content.ReadAsStringAsync();
+                var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
+
+                if (jobApiResponse?.data != null)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    using (var form = new MultipartFormDataContent())
-                    {
-                        form.Add(new StringContent("getAllJobsbyCompanyID"), "action");
-                        //form.Add(new StringContent("19"), "id"); // Placeholder ID
-
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-                        string json = await response.Content.ReadAsStringAsync();
-                        var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
-
-                        if (jobApiResponse.data != null)
+                    _allAssignedJobs = jobApiResponse.data
+                        .SelectMany(job => job.divided_jobs.Select(dividedJob => new AssignedJobViewModel
                         {
-                            _allAssignedJobs = jobApiResponse.data
-                                .SelectMany(job => job.divided_jobs.Select(dividedJob => new AssignedJobViewModel
-                                {
-                                    Title = dividedJob.title,
-                                    Job = job.title,
-                                    Status = dividedJob.status,
-                                    AssetsCount = dividedJob.assets?.Count ?? 0,
-                                    Assets = dividedJob.assets
-                                })).ToList();
-                        }
-                        
-                        PopulateFilters();
-                        UpdateJobsList();
-                    }
+                            Title = dividedJob.title,
+                            Job = job.title,
+                            Status = dividedJob.status,
+                            AssetsCount = dividedJob.assets?.Count ?? 0,
+                            Assets = dividedJob.assets
+                        })).ToList();
+
+                    // Save to cache
+                    SaveDataToCache(_allAssignedJobs);
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Failed to load Assigned Jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                PopulateFilters();
+                UpdateJobsList();
             }
         }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load Assigned Jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void SaveDataToCache(List<AssignedJobViewModel> jobs)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(jobs);
+        Properties.Settings.Default.CachedAssignedJobs = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save Assigned Jobs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void LoadDataFromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedAssignedJobs;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
+        {
+            var cachedJobs = JsonConvert.DeserializeObject<List<AssignedJobViewModel>>(cachedData);
+            if (cachedJobs != null)
+            {
+                _allAssignedJobs = cachedJobs;
+                PopulateFilters();
+                UpdateJobsList();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached Assigned Jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
 
         private void PopulateFilters()
         {
