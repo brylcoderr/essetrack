@@ -38,6 +38,9 @@
     <Setting Name="CachedAreas" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
+    <Setting Name="CachedAssets" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     
   </Settings>
 </SettingsFile>

@@ -154,5 +154,13 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedAreas"];
             set => this["CachedAreas"] = value;
         }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedAssets
+        {
+            get => (string)this["CachedAssets"];
+            set => this["CachedAssets"] = value;
+        }
     }   
 }

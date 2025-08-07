@@ -21,6 +21,7 @@ using Newtonsoft.Json;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using Front_essetrack.payload;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -108,117 +109,149 @@ namespace Front_essetrack.Views
             }
         }
 
-        public AssetsPage()
-        {
-            InitializeComponent();
-            DataContext = this;
+       public AssetsPage()
+{
+    _allAssetViewModels = new ObservableCollection<AssetViewModel>();
+    AssetViewModels = new ObservableCollection<AssetViewModel>();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
 
-            _allAssets = new ObservableCollection<Asset>();
-            Assets = new ObservableCollection<Asset>();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            //this._assetTypeTitle = new ObservableCollection<AssetTypeApi> ();
-            LoadTestData();
+    InitializeComponent();
+    DataContext = this;
 
-            UpdateAssetsList();
-        }
-        private async Task<T> PostFormAsync<T>(HttpClient client, string url, string action)
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadData();
+    }
+    else
+    {
+        LoadDatafromCache();
+    }
+
+    UpdateAssetsList();
+}
+
+private async void LoadData()
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            using (var form = new MultipartFormDataContent())
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            // First call: Get assets
+            using (var assetForm = new MultipartFormDataContent())
             {
-                form.Add(new StringContent(action), "action");
+                assetForm.Add(new StringContent("getAllAssetsbyCompanyID"), "action");
+                HttpResponseMessage assetResponse = await client.PostAsync(apiUrl, assetForm);
+                assetResponse.EnsureSuccessStatusCode();
+                string assetJson = await assetResponse.Content.ReadAsStringAsync();
+                var apiResponse = JsonConvert.DeserializeObject<AssetResponse>(assetJson);
 
-                HttpResponseMessage response = await client.PostAsync(url, form);
-                response.EnsureSuccessStatusCode();
-
-                string json = await response.Content.ReadAsStringAsync();
-                return JsonConvert.DeserializeObject<T>(json);
-            }
-        }
-
-        private async void LoadTestData()
-        {
-            IsLoading = true;
-            try
-            {
-                string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-                string token = Properties.Settings.Default.Token;
-
-                using (HttpClient client = new HttpClient())
+                if (apiResponse?.data == null || !apiResponse.data.Any())
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                    MessageBox.Show($"No Assets found. Server message: {apiResponse?.message}",
+                        "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
 
-                    // 1st request - get assets
-                    using (var assetForm = new MultipartFormDataContent())
+                // Second call: Get asset types
+                using (var typeForm = new MultipartFormDataContent())
+                {
+                    typeForm.Add(new StringContent("getAllAssetTypes"), "action");
+                    HttpResponseMessage typeResponse = await client.PostAsync(apiUrl, typeForm);
+                    typeResponse.EnsureSuccessStatusCode();
+                    string typeJson = await typeResponse.Content.ReadAsStringAsync();
+                    var assetTypeResponse = JsonConvert.DeserializeObject<AssetTypeResponse>(typeJson);
+
+                    var assetsCollection = new ObservableCollection<AssetViewModel>();
+
+                    foreach (var asset in apiResponse.data)
                     {
-                        assetForm.Add(new StringContent("getAllAssetsbyCompanyID"), "action");
-                        HttpResponseMessage assetResponse = await client.PostAsync(apiUrl, assetForm);
-                        assetResponse.EnsureSuccessStatusCode();
-                        string assetJson = await assetResponse.Content.ReadAsStringAsync();
-                        var apiResponse = JsonConvert.DeserializeObject<AssetResponse>(assetJson);
-
-                        if (apiResponse?.data == null || !apiResponse.data.Any())
+                        var assetType = assetTypeResponse?.data?.FirstOrDefault(a => a.id == asset.asset_type_id);
+                        assetsCollection.Add(new AssetViewModel
                         {
-                            MessageBox.Show($"No Assets found. Server message: {apiResponse?.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                            return;
-                        }
-
-                        // 2nd request - get asset types
-                        using (var typeForm = new MultipartFormDataContent())
-                        {
-                            typeForm.Add(new StringContent("getAllAssetTypes"), "action");
-                            HttpResponseMessage typeResponse = await client.PostAsync(apiUrl, typeForm);
-                            typeResponse.EnsureSuccessStatusCode();
-                            string typeJson = await typeResponse.Content.ReadAsStringAsync();
-                            var assetTypeResponse = JsonConvert.DeserializeObject<AssetTypeResponse>(typeJson);
-
-                            ObservableCollection<AssetViewModel> assetsCollection = new ObservableCollection<AssetViewModel>();
-
-                            foreach (var asset in apiResponse.data)
-                            {
-                                var assetType = assetTypeResponse?.data?.FirstOrDefault(a => a.id == asset.asset_type_id);
-                                var viewModel = new AssetViewModel
-                                {
-                                    EquipmentId = asset.equipment_id,
-                                    Facility = asset.facility,
-                                    Surface = asset.surface_title,
-                                    AssetType = assetType?.title,
-                                    DH = asset.dh,
-                                    SerialNumber = asset.serial_number,
-                                    CRN = asset.crn,
-                                    NationalBoard = asset.national_board,
-                                    EquipmentCategory = asset.equipement_category,
-                                    EquipmentDescription = asset.equipement_description,
-                                    Manufacturer = asset.manufacturer,
-                                    DateBuilt = asset.date_built,
-                                    Manway = asset.manway,
-                                    Status = asset.status,
-                                    Service = asset.service,
-                                    InspectionType = asset.inspection_type,
-                                    last_inspection_date = asset.last_inspection_date,
-                                    next_inspection_date = asset.next_inspection_date,
-                                    ANumber = asset.a_number,
-                                    Client = asset.client_name
-                                };
-                                assetsCollection.Add(viewModel);
-                            }
-                            _allAssetViewModels = assetsCollection;
-                            AssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
-                            AssetsGrid.ItemsSource = AssetViewModels;
-                            _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
-                            UpdatePaginatedAssetViewModels();
-                        }
+                            EquipmentId = asset.equipment_id,
+                            Facility = asset.facility,
+                            Surface = asset.surface_title,
+                            AssetType = assetType?.title,
+                            DH = asset.dh,
+                            SerialNumber = asset.serial_number,
+                            CRN = asset.crn,
+                            NationalBoard = asset.national_board,
+                            EquipmentCategory = asset.equipement_category,
+                            EquipmentDescription = asset.equipement_description,
+                            Manufacturer = asset.manufacturer,
+                            DateBuilt = asset.date_built,
+                            Manway = asset.manway,
+                            Status = asset.status,
+                            Service = asset.service,
+                            InspectionType = asset.inspection_type,
+                            last_inspection_date = asset.last_inspection_date,
+                            next_inspection_date = asset.next_inspection_date,
+                            ANumber = asset.a_number,
+                            Client = asset.client_name
+                        });
                     }
+
+                    SaveDataToCache(assetsCollection);
+
+                    _allAssetViewModels = assetsCollection;
+                    AssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
+                    AssetsGrid.ItemsSource = AssetViewModels;
+                    _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
+                    UpdatePaginatedAssetViewModels();
                 }
             }
-            catch (Exception ex)
+        }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load Assets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void SaveDataToCache(ObservableCollection<AssetViewModel> assets)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(assets);
+        Properties.Settings.Default.CachedAssets = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save Assets to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void LoadDatafromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedAssets;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
+        {
+            var cachedAssets = JsonConvert.DeserializeObject<ObservableCollection<AssetViewModel>>(cachedData);
+            if (cachedAssets != null)
             {
-                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            finally
-            {
-                IsLoading = false;
+                _allAssetViewModels = cachedAssets;
+                AssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
+                AssetsGrid.ItemsSource = AssetViewModels;
+                _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
+                UpdatePaginatedAssetViewModels();
             }
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached Assets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
+
+
 
 
         private void UpdateAssetsList()
