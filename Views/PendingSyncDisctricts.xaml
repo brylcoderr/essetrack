@@ -1,0 +1,73 @@
+﻿<Page x:Class="Front_essetrack.Views.PendingSyncDisctricts"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:Front_essetrack.Views"
+      xmlns:sys="clr-namespace:System;assembly=mscorlib"
+      mc:Ignorable="d" 
+      d:DesignHeight="450" d:DesignWidth="800"
+      Title="PendingSyncDisctricts">
+
+    <Page.Resources>
+        <x:Array x:Key="DummyDistricts" Type="sys:String">
+            <sys:String>1</sys:String>
+            <sys:String>2</sys:String>
+            <sys:String>3</sys:String>
+            <sys:String>4</sys:String>
+            <sys:String>5</sys:String>
+            <sys:String>6</sys:String>
+            <sys:String>7</sys:String>
+            <sys:String>8</sys:String>
+            <sys:String>9</sys:String>
+            <sys:String>10</sys:String>
+            <sys:String>11</sys:String>
+            <sys:String>12</sys:String>
+            <sys:String>13</sys:String>
+            <sys:String>14</sys:String>
+            <sys:String>15</sys:String>
+            <sys:String>16</sys:String>
+            <sys:String>17</sys:String>
+            <sys:String>18</sys:String>
+        </x:Array>
+        <Style TargetType="ScrollBar" x:Key="FineHorizontalScrollBar">
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <!-- Titre -->
+        <TextBlock Text="Districts" FontWeight="SemiBold" FontSize="20" Margin="32,32,32,24"/>
+        <!-- ScrollViewer + cartes -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Background="Transparent">
+            <ScrollViewer.Resources>
+                <Style TargetType="ScrollBar" BasedOn="{StaticResource FineHorizontalScrollBar}"/>
+            </ScrollViewer.Resources>
+            <ItemsControl x:Name="DistrictItemsControl" Width="1800">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="5" Rows="4"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="16" Background="#F5F5F5" Margin="12" Height="140" Width="250">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="District" FontWeight="Bold" FontSize="20" Foreground="#222" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock>
+                                    <Run Text="District name : " FontWeight="Bold"/>
+                                    <Run Text="{Binding district_name}"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Page>

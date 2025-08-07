@@ -1,0 +1,344 @@
+﻿<Page x:Class="Front_essetrack.Views.Rejected"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:Front_essetrack.Views"
+      mc:Ignorable="d" 
+      d:DesignHeight="800" d:DesignWidth="1200"
+      Title="Rejected"
+      Background="{DynamicResource PrimaryBackground}">
+
+    <Page.Resources>
+        <!-- Style pour les cartes de job -->
+        <Style x:Key="JobCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#B71C1C"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Margin" Value="10"/>
+            <Setter Property="Width" Value="380"/>
+            <Setter Property="Height" Value="260"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="10" 
+                                      Color="#1E293B" 
+                                      Direction="315" 
+                                      ShadowDepth="3" 
+                                      Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        
+        <!-- Style pour l'en-tête de la carte -->
+        <Style x:Key="CardHeaderStyle" TargetType="Border">
+            <Setter Property="Background" Value="#B71C1C"/>
+            <Setter Property="CornerRadius" Value="8,8,0,0"/>
+            <Setter Property="Padding" Value="16,5"/>
+            <Setter Property="Height" Value="60"/>
+        </Style>
+        
+        <!-- Style pour le contenu de la carte -->
+        <Style x:Key="CardContentStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="0,0,8,8"/>
+            <Setter Property="Padding" Value="16,0"/>
+        </Style>
+        
+        <!-- Style pour le bouton About -->
+        <Style x:Key="AboutButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="Padding" Value="10,3"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="16,0,0,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                             VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Titre de la page -->
+        <TextBlock Text="Rejected" 
+                   FontSize="24" 
+                   FontWeight="SemiBold" 
+                   Margin="24,24,0,24" 
+                   Foreground="{DynamicResource PrimaryForeground}"/>
+        
+        <!-- Grille de cartes de job -->
+        <ScrollViewer Grid.Row="1" 
+                      VerticalScrollBarVisibility="Auto" 
+                      HorizontalScrollBarVisibility="Disabled">
+            <WrapPanel Margin="14,0">
+                <!-- Job Card 1 -->
+                <Border Style="{StaticResource JobCardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- En-tête de la carte avec Client Name -->
+                        <Border Style="{StaticResource CardHeaderStyle}" Grid.Row="0">
+                            <TextBlock Text="Client Name" 
+                                      FontSize="16" 
+                                      FontWeight="SemiBold" 
+                                      Foreground="White"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                        </Border>
+                        
+                        <!-- Contenu de la carte avec informations -->
+                        <Border Style="{StaticResource CardContentStyle}" Grid.Row="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <!-- Bouton About -->
+                                <Button Content="About" 
+                                       Style="{StaticResource AboutButtonStyle}"
+                                       Grid.Row="0"
+                                       Click="About_Click"/>
+                                
+                                <!-- Informations -->
+                                <StackPanel Grid.Row="1">
+                                    <TextBlock Text="Job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,10,0,4"/>
+                                    <TextBlock Text="Assigned job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset Name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset equipment ID : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Reason of rejection : Equipment damaged during inspection" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontWeight="Medium"
+                                              Margin="0,0,0,4"/>
+                                    
+                                    <!-- Date en bas -->
+                                    <TextBlock Text="Wed Apr 2 2025" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontSize="12"
+                                              Margin="0,15,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+                
+                <!-- Job Card 2 -->
+                <Border Style="{StaticResource JobCardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- En-tête de la carte avec Client Name -->
+                        <Border Style="{StaticResource CardHeaderStyle}" Grid.Row="0">
+                            <TextBlock Text="Client Name" 
+                                      FontSize="16" 
+                                      FontWeight="SemiBold" 
+                                      Foreground="White"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                        </Border>
+                        
+                        <!-- Contenu de la carte avec informations -->
+                        <Border Style="{StaticResource CardContentStyle}" Grid.Row="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <!-- Bouton About -->
+                                <Button Content="About" 
+                                       Style="{StaticResource AboutButtonStyle}"
+                                       Grid.Row="0"
+                                       Click="About_Click"/>
+                                
+                                <!-- Informations -->
+                                <StackPanel Grid.Row="1">
+                                    <TextBlock Text="Job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,10,0,4"/>
+                                    <TextBlock Text="Assigned job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset Name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset equipment ID : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Reason of rejection : Missing required documentation" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontWeight="Medium"
+                                              Margin="0,0,0,4"/>
+                                    
+                                    <!-- Date en bas -->
+                                    <TextBlock Text="Wed Apr 2 2025" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontSize="12"
+                                              Margin="0,15,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+                
+                <!-- Job Card 3 -->
+                <Border Style="{StaticResource JobCardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- En-tête de la carte avec Client Name -->
+                        <Border Style="{StaticResource CardHeaderStyle}" Grid.Row="0">
+                            <TextBlock Text="Client Name" 
+                                      FontSize="16" 
+                                      FontWeight="SemiBold" 
+                                      Foreground="White"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                        </Border>
+                        
+                        <!-- Contenu de la carte avec informations -->
+                        <Border Style="{StaticResource CardContentStyle}" Grid.Row="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <!-- Bouton About -->
+                                <Button Content="About" 
+                                       Style="{StaticResource AboutButtonStyle}"
+                                       Grid.Row="0"
+                                       Click="About_Click"/>
+                                
+                                <!-- Informations -->
+                                <StackPanel Grid.Row="1">
+                                    <TextBlock Text="Job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,10,0,4"/>
+                                    <TextBlock Text="Assigned job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset Name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset equipment ID : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Reason of rejection : Failed quality control inspection" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontWeight="Medium"
+                                              Margin="0,0,0,4"/>
+                                    
+                                    <!-- Date en bas -->
+                                    <TextBlock Text="Wed Apr 2 2025" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontSize="12"
+                                              Margin="0,15,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+                
+                <!-- Job Card 4 -->
+                <Border Style="{StaticResource JobCardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- En-tête de la carte avec Client Name -->
+                        <Border Style="{StaticResource CardHeaderStyle}" Grid.Row="0">
+                            <TextBlock Text="Client Name" 
+                                      FontSize="16" 
+                                      FontWeight="SemiBold" 
+                                      Foreground="White"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                        </Border>
+                        
+                        <!-- Contenu de la carte avec informations -->
+                        <Border Style="{StaticResource CardContentStyle}" Grid.Row="1">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <!-- Bouton About -->
+                                <Button Content="About" 
+                                       Style="{StaticResource AboutButtonStyle}"
+                                       Grid.Row="0"
+                                       Click="About_Click"/>
+                                
+                                <!-- Informations -->
+                                <StackPanel Grid.Row="1">
+                                    <TextBlock Text="Job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,10,0,4"/>
+                                    <TextBlock Text="Assigned job name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset Name : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Asset equipment ID : Lorem ipsum" 
+                                              Foreground="{DynamicResource PrimaryForeground}" 
+                                              Margin="0,0,0,4"/>
+                                    <TextBlock Text="Reason of rejection : Safety requirements not met" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontWeight="Medium"
+                                              Margin="0,0,0,4"/>
+                                    
+                                    <!-- Date en bas -->
+                                    <TextBlock Text="Wed Apr 2 2025" 
+                                              Foreground="{DynamicResource SecondaryForeground}" 
+                                              FontSize="12"
+                                              Margin="0,15,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </WrapPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

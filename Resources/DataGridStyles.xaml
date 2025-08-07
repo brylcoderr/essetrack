@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!-- DataGrid Column Header Style -->
+    <Style x:Key="DataGridColumnHeaderStyle" TargetType="DataGridColumnHeader">
+        <!-- ... déplacer le style existant ici ... -->
+    </Style>
+
+    <!-- DataGrid Cell Style -->
+    <Style x:Key="DataGridCellStyle" TargetType="DataGridCell">
+        <!-- ... déplacer le style existant ici ... -->
+    </Style>
+
+    <!-- DataGrid Row Style -->
+    <Style x:Key="DataGridRowStyle" TargetType="DataGridRow">
+        <!-- ... déplacer le style existant ici ... -->
+    </Style>
+
+    <!-- ScrollBar Style -->
+    <Style x:Key="DataGridScrollBarStyle" TargetType="ScrollBar">
+        <!-- ... déplacer le style de la barre de défilement ici ... -->
+    </Style>
+</ResourceDictionary> 

@@ -1,0 +1,342 @@
+<Page x:Class="Front_essetrack.Views.AssetFileEditPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:Front_essetrack.Views"
+      xmlns:converters="clr-namespace:Front_essetrack.Converters"
+      mc:Ignorable="d" 
+      d:DesignHeight="800" d:DesignWidth="1200"
+      Title="Update Images &amp; File">
+    
+    <Page.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
+        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+
+        <Style x:Key="FormTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D1D5DB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="#1976D2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FormComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D1D5DB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton
+                                x:Name="ToggleButton"
+                                Focusable="false"
+                                IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="border" Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6">
+                                            <Path x:Name="arrow" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Data="M0 0 L 4 4 L 8 0 Z" Fill="#6B7280"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter
+                                x:Name="ContentSite"
+                                IsHitTestVisible="False"
+                                Content="{TemplateBinding SelectionBoxItem}"
+                                ContentTemplate="{TemplateBinding ItemTemplateSelector}"
+                                Margin="12,0,30,0"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"/>
+                            <!-- Placeholder Text -->
+                            <TextBlock 
+                                Text="Choose an option" 
+                                Foreground="#9CA3AF"
+                                IsHitTestVisible="False"
+                                Margin="12,0,30,0"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
+                                Visibility="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource NullToVisibilityConverter}}"/>
+
+                            <Popup
+                                x:Name="Popup"
+                                Placement="Bottom"
+                                IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                AllowsTransparency="True" 
+                                Focusable="False"
+                                PopupAnimation="Slide">
+                                <Border 
+                                    x:Name="DropDownBorder"
+                                    Background="White"
+                                    BorderThickness="1"
+                                    BorderBrush="#E5E7EB"
+                                    CornerRadius="6"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                    MinWidth="{TemplateBinding ActualWidth}">
+                                    <ScrollViewer CanContentScroll="True">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ToggleButton" Property="BorderBrush" Value="#1976D2"/>
+                </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="ToggleButton" Property="BorderBrush" Value="#1976D2"/>
+                </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1976D2"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#1E40AF"/>
+                </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderBrush" Value="#D1D5DB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#F9FAFB"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+        <Style TargetType="TextBlock" x:Key="FieldLabelStyle">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+
+    </Page.Resources>
+
+    <Grid Background="#F9FAFB">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Breadcrumb -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="40,24,0,0">
+            <TextBlock Text="Resources" Foreground="#6B7280" FontSize="14"/>
+            <TextBlock Text="  >  " Foreground="#E6A23C" FontWeight="SemiBold" FontSize="14"/>
+            <TextBlock Text="Assets" Foreground="#B6862C" FontWeight="SemiBold" FontSize="14" Cursor="Hand" MouseLeftButtonUp="GoToAssetsPage_Click"/>
+            <TextBlock Text="  >  " Foreground="#E6A23C" FontWeight="SemiBold" FontSize="14"/>
+            <TextBlock Text="{Binding BreadcrumbAssetDetails}" Foreground="#B6862C" FontWeight="SemiBold" FontSize="14" Cursor="Hand" MouseLeftButtonUp="GoBack_Click"/>
+            <TextBlock Text="  >  " Foreground="#E6A23C" FontWeight="SemiBold" FontSize="14"/>
+            <TextBlock Text="{Binding PageTitle}" Foreground="#111827" FontWeight="SemiBold" FontSize="14"/>
+        </StackPanel>
+
+        <!-- Title -->
+        <TextBlock Grid.Row="1" Text="{Binding PageTitle}" FontSize="28" FontWeight="Bold" Margin="40,24,40,0" Foreground="#111827"/>
+
+        <!-- Main Content with ScrollViewer -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="40,24,40,24">
+            <Border Background="White" CornerRadius="8" BorderBrush="#E5E7EB" BorderThickness="1" MinHeight="600">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid.Resources>
+                        <Style TargetType="TextBlock" x:Key="FieldLabelStyle">
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="Foreground" Value="#374151"/>
+                            <Setter Property="FontWeight" Value="Medium"/>
+                        </Style>
+                    </Grid.Resources>
+
+                    <!-- Asset Row -->
+                    <Grid Grid.Row="0" Margin="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource FieldLabelStyle}">
+                            <Run Text="Asset"/>
+                            <Run Text=" *" Foreground="#1976D2"/>
+                        </TextBlock>
+                        <TextBox Grid.Column="1" Text="{Binding Asset}" IsReadOnly="True" Style="{StaticResource FormTextBoxStyle}" Background="#F9FAFB"/>
+                    </Grid>
+
+                    <!-- Title Row -->
+                    <Grid Grid.Row="1" Margin="24,0,24,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource FieldLabelStyle}">
+                            <Run Text="Title"/>
+                            <Run Text=" *" Foreground="#1976D2"/>
+                        </TextBlock>
+                        <TextBox Grid.Column="1" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormTextBoxStyle}"/>
+                    </Grid>
+
+                    <!-- Type Row -->
+                    <Grid Grid.Row="2" Margin="24,0,24,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource FieldLabelStyle}">
+                            <Run Text="Type"/>
+                            <Run Text=" *" Foreground="#1976D2"/>
+                        </TextBlock>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding FileTypes}" SelectedItem="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormComboBoxStyle}"/>
+                    </Grid>
+
+                    <!-- Image/File Upload -->
+                    <Grid Grid.Row="3" Margin="24,0,24,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Image Section -->
+                        <StackPanel Grid.Column="1">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Type}" Value="Image">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,8">
+                                <Run Text="Image"/>
+                                <Run Text=" *" Foreground="#1976D2"/>
+                            </TextBlock>
+                            
+                            <!-- Current Image Display -->
+                            <Border BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6" Background="White" MinHeight="140" Padding="8" Margin="0,0,0,8" Visibility="{Binding ImageSource, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid>
+                                    <Image Source="{Binding ImageSource}" Stretch="Uniform" Margin="8"/>
+                                    <Button Command="{Binding ClearImageCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Content="×" Background="Black" Foreground="White" Opacity="0.7" Width="24" Height="24" Margin="4" BorderThickness="0" Cursor="Hand" FontSize="16" FontWeight="Bold"/>
+                                </Grid>
+                            </Border>
+                            
+                            <!-- Image File Name -->
+                            <TextBlock Text="{Binding ImageFileName}" HorizontalAlignment="Center" Foreground="#6B7280" Margin="0,4,0,8" TextTrimming="CharacterEllipsis" MaxWidth="300" Visibility="{Binding ImageSource, Converter={StaticResource NullToVisibilityConverter}}"/>
+
+                            <!-- File Upload Area -->
+                            <Border BorderBrush="#D1D5DB" BorderThickness="2" CornerRadius="6" Background="#F9FAFB" Padding="32">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#D1D5DB" BlurRadius="1" ShadowDepth="0" Opacity="0.3"/>
+                                </Border.Effect>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button Content="Choose File" Command="{Binding ChooseFileCommand}" Style="{StaticResource BrownGoldButtonStyle}"/>
+                                    <TextBlock Text="Drop file or click to choose" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#6B7280"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- File Section -->
+                        <StackPanel Grid.Column="1">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Type}" Value="File">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,8">
+                                <Run Text="File"/>
+                                <Run Text=" *" Foreground="#1976D2"/>
+                            </TextBlock>
+                            <Border BorderBrush="#D1D5DB" BorderThickness="2" CornerRadius="6" Background="#F9FAFB" Padding="32">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#D1D5DB" BlurRadius="1" ShadowDepth="0" Opacity="0.3"/>
+                                </Border.Effect>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button Content="Choose File" Command="{Binding ChooseFileCommand}" Style="{StaticResource BrownGoldButtonStyle}"/>
+                                    <TextBlock Text="Drop file or click to choose" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#6B7280"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Action Buttons -->
+                    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24">
+                        <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButtonStyle}" MinWidth="120"/>
+                        <Button Content="Update &amp; Continue Editing" Command="{Binding UpdateAndContinueCommand}" Style="{StaticResource BrownGoldButtonStyle}" Margin="12,0,0,0" MinWidth="240"/>
+                        <Button Content="Update Images &amp; File" Command="{Binding UpdateCommand}" Style="{StaticResource BrownGoldButtonStyle}" Margin="12,0,0,0" MinWidth="240"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <TextBlock Grid.Row="3" Text="© 2025 EsseTrack Inc." HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20" Foreground="#6B7280"/>
+    </Grid>
+</Page> 

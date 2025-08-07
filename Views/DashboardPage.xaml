@@ -1,0 +1,886 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page x:Class="Front_essetrack.Views.DashboardPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:lvc="clr-namespace:LiveCharts.Wpf;assembly=LiveCharts.Wpf"
+      xmlns:converters="clr-namespace:Front_essetrack.Converters"
+      mc:Ignorable="d"
+      Title="Dashboard"
+      Background="{DynamicResource PrimaryBackground}">
+
+    <Page.Resources>
+        <converters:MultiplyConverter x:Key="MultiplyConverter"/>
+        <converters:PercentToWidthConverter x:Key="PercentToWidthConverter"/>
+
+        <DropShadowEffect x:Key="DropShadowEffect"
+                         BlurRadius="20"
+                         Direction="270"
+                         ShadowDepth="10"
+                         Opacity="0.1"/>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style moderne pour le calendrier -->
+        <Style x:Key="ModernCalendarStyle" TargetType="Calendar">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Width" Value="280"/>
+            <Style.Resources>
+                <!-- Style pour les boutons de jour -->
+                <Style TargetType="CalendarDayButton">
+                    <Setter Property="Width" Value="36"/>
+                    <Setter Property="Height" Value="36"/>
+                    <Setter Property="Margin" Value="1"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="CalendarDayButton">
+                                <Grid>
+                                    <Border x:Name="ButtonBackground"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="0"
+                                            CornerRadius="18">
+                                        <ContentPresenter HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="#3B82F6"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#EFF6FF"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Foreground" Value="#94A3B8"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <!-- Style pour les boutons de navigation -->
+                <Style TargetType="CalendarButton">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="CalendarButton">
+                                <Grid>
+                                    <Border x:Name="ButtonBackground"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="0"
+                                            CornerRadius="4">
+                                        <ContentPresenter HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        TextElement.FontWeight="SemiBold"/>
+                                    </Border>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#EFF6FF"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <!-- Style pour l'en-tête du calendrier -->
+                <Style TargetType="CalendarItem">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="CalendarItem">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- En-tête avec navigation -->
+                                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Button x:Name="PART_HeaderButton"
+                                                Grid.Column="0"
+                                                Foreground="#1E293B"
+                                                FontWeight="SemiBold"
+                                                FontSize="14"
+                                                HorizontalAlignment="Left"
+                                                Background="Transparent"
+                                                BorderThickness="0">
+                                            <Button.Content>
+                                                <TextBlock x:Name="PART_HeaderText"/>
+                                            </Button.Content>
+                                        </Button>
+
+                                        <Button x:Name="PART_PreviousButton"
+                                                Grid.Column="1"
+                                                Margin="4,0"
+                                                Width="28" Height="28"
+                                                Background="Transparent"
+                                                BorderThickness="0">
+                                            <Path Data="M6 15L12 9L18 15"
+                                                  Stroke="#64748B"
+                                                  StrokeThickness="2"
+                                                  RenderTransformOrigin="0.5,0.5">
+                                                <Path.RenderTransform>
+                                                    <RotateTransform Angle="90"/>
+                                                </Path.RenderTransform>
+                                            </Path>
+                                        </Button>
+
+                                        <Button x:Name="PART_NextButton"
+                                                Grid.Column="2"
+                                                Width="28" Height="28"
+                                                Background="Transparent"
+                                                BorderThickness="0">
+                                            <Path Data="M6 15L12 9L18 15"
+                                                  Stroke="#64748B"
+                                                  StrokeThickness="2"
+                                                  RenderTransformOrigin="0.5,0.5">
+                                                <Path.RenderTransform>
+                                                    <RotateTransform Angle="-90"/>
+                                                </Path.RenderTransform>
+                                            </Path>
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- Jours de la semaine -->
+                                    <Grid x:Name="PART_DayTitles" Grid.Row="1" Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="L" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="1" Text="M" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="2" Text="M" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="3" Text="J" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="4" Text="V" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="5" Text="S" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                        <TextBlock Grid.Column="6" Text="D" HorizontalAlignment="Center" Foreground="#64748B"/>
+                                    </Grid>
+
+                                    <!-- Grille des jours -->
+                                    <Grid x:Name="PART_MonthView" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Style.Resources>
+        </Style>
+
+        <!-- Style pour la ScrollBar -->
+        <Style x:Key="MinimalScrollBarStyle" TargetType="ScrollBar">
+            <Setter Property="Width" Value="4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="#E2E8F0" 
+                                CornerRadius="2">
+                            <Track x:Name="PART_Track">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate>
+                                                <Border Background="#94A3B8" 
+                                                        CornerRadius="2"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour le ScrollViewer -->
+        <Style x:Key="CustomScrollViewerStyle" TargetType="ScrollViewer">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ScrollContentPresenter Grid.Column="0"/>
+                            <ScrollBar x:Name="PART_VerticalScrollBar"
+                                     Grid.Column="1"
+                                     Value="{TemplateBinding VerticalOffset}"
+                                     Maximum="{TemplateBinding ScrollableHeight}"
+                                     ViewportSize="{TemplateBinding ViewportHeight}"
+                                     Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                     Style="{StaticResource MinimalScrollBarStyle}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour la barre de défilement -->
+        <Style x:Key="ScrollBarStyle" TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="3"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid>
+                            <Border Background="Transparent"
+                                    BorderThickness="0">
+                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Rectangle Fill="#CBD5E1"
+                                                             RadiusX="1.5"
+                                                             RadiusY="1.5"/>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Disabled"
+                 Background="#FFFFFF">
+        <ScrollViewer.Style>
+            <Style TargetType="ScrollViewer">
+                <Style.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollBarStyle}"/>
+                </Style.Resources>
+            </Style>
+        </ScrollViewer.Style>
+
+        <Grid Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="24"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Column -->
+            <StackPanel Grid.Column="0">
+                <!-- New Job Stats -->
+                <Border Background="White"
+                        BorderBrush="#F1F5F9"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Effect="{StaticResource DropShadowEffect}"
+                        Margin="0,0,0,24">
+                    <Grid Margin="24,20">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header -->
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="New Job"
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       Foreground="#1E293B"/>
+                            <Border Background="#DCFCE7"
+                                    CornerRadius="12"
+                                    Padding="8,2"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding NewJobPercentText}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="#22C55E"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Stats List -->
+                        <StackPanel Grid.Row="1" Margin="0,24,0,0">
+                            <ItemsControl ItemsSource="{Binding NewJobStats}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Period}"
+                                                       Foreground="#64748B"
+                                                       FontSize="14"
+                                                       VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1"
+                                                    Background="{Binding Color}"
+                                                    CornerRadius="6"
+                                                    Height="32"
+                                                    MinWidth="100"
+                                                    HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding Value}"
+                                                           Foreground="White"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="14"
+                                                           VerticalAlignment="Center"
+                                                           Margin="12,0,0,0"/>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Assigned jobs -->
+                <Border Background="White"
+                        BorderBrush="#F1F5F9"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Effect="{StaticResource DropShadowEffect}">
+                    <StackPanel Margin="24">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="40" Height="40" Fill="#22C55E" VerticalAlignment="Center"/>
+                            <StackPanel Margin="12,0,0,0">
+                                <TextBlock Text="Assigned jobs"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"
+                                           Foreground="#1E293B"/>
+                                <TextBlock Text="Per Month"
+                                           FontSize="14"
+                                           Foreground="#64748B"
+                                           Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Nombre total -->
+                        <TextBlock Text="{Binding Tasks.Count, StringFormat={}{0} assigned jobs}" 
+                                   FontSize="16" 
+                                   FontWeight="Bold" 
+                                   Foreground="#A855F7" 
+                                   Margin="0,16,0,16"/>
+
+                        <!-- Liste des jobs style moderne -->
+                        <ItemsControl ItemsSource="{Binding Tasks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Carré coloré -->
+                                        <Border Width="32" Height="32" CornerRadius="8" Background="{Binding Color}" VerticalAlignment="Center"/>
+                                        <!-- Titre -->
+                                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" Foreground="#3B3B4F" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                        <!-- Flèche -->
+                                        <Border Grid.Column="2" Width="32" Height="32" Background="#F1F5F9" CornerRadius="8" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                            <TextBlock Text="→" FontSize="18" Foreground="#CBD5E1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Right Column -->
+            <StackPanel Grid.Column="2">
+                <!-- Completed/Canceled Jobs -->
+                <Border Background="White"
+                        BorderBrush="#F1F5F9"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Effect="{StaticResource DropShadowEffect}"
+                        Margin="0,0,0,24">
+                    <Grid Margin="24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="16"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Completed/Canceled Jobs Card -->
+                        <Border Background="White"
+                                BorderBrush="#F1F5F9"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Grid.Row="0"
+                                Effect="{StaticResource DropShadowEffect}">
+                            <Grid Margin="24">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Header -->
+                                <TextBlock Text="Completed/Canceled Jobs"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"
+                                           Foreground="#1E293B"/>
+
+                                <!-- Content -->
+                                <Grid Grid.Row="1" Margin="0,24,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Indicators -->
+                                    <StackPanel>
+                                        <!-- Completed job -->
+                                        <Grid Margin="0,0,0,16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" 
+                                                         Height="8" 
+                                                         Fill="#06B6D4" 
+                                                         Margin="0,0,8,0"
+                                                         VerticalAlignment="Center"/>
+                                                <TextBlock Text="Completed job"
+                                                           Foreground="#64748B"
+                                                           FontSize="14"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="2" 
+                                                       Text="{Binding FinishedCount}"
+                                                       Foreground="#1E293B"
+                                                       FontWeight="Medium"
+                                                       FontSize="14"
+                                                       Margin="24,0,0,0"/>
+                                        </Grid>
+
+                                        <!-- In progress job (remplace Pending) -->
+                                        <Grid Margin="0,0,0,16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" 
+                                                         Height="8" 
+                                                         Fill="#22D3EE" 
+                                                         Margin="0,0,8,0"
+                                                         VerticalAlignment="Center"/>
+                                                <TextBlock Text="In progress job"
+                                                           Foreground="#64748B"
+                                                           FontSize="14"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="2" 
+                                                       Text="{Binding InProgressCount}"
+                                                       Foreground="#1E293B"
+                                                       FontWeight="Medium"
+                                                       FontSize="14"
+                                                       Margin="24,0,0,0"/>
+                                        </Grid>
+
+                                        <!-- Canceled job -->
+                                        <Grid Margin="0,0,0,16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" 
+                                                         Height="8" 
+                                                         Fill="#E2E8F0" 
+                                                         Margin="0,0,8,0"
+                                                         VerticalAlignment="Center"/>
+                                                <TextBlock Text="Canceled job"
+                                                           Foreground="#64748B"
+                                                           FontSize="14"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="2" 
+                                                       Text="{Binding CancelledCount}"
+                                                       Foreground="#1E293B"
+                                                       FontWeight="Medium"
+                                                       FontSize="14"
+                                                       Margin="24,0,0,0"/>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- Donut Chart -->
+                                    <Grid Grid.Column="1">
+                                        <lvc:PieChart Series="{Binding JobStats}" LegendLocation="None"
+                                                      InnerRadius="0.75"
+                                                      Height="160"
+                                                      Width="160"
+                                                      Margin="24,0,0,0"/>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Overview Card -->
+                        <Border Grid.Row="2"
+                                Background="White"
+                                BorderBrush="#F1F5F9"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Effect="{StaticResource DropShadowEffect}">
+                            <Grid Margin="24">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Header -->
+                                <TextBlock Text="Overview"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"
+                                           Foreground="#1E293B"/>
+
+                                <!-- Subtitle and Filters -->
+                                <Grid Grid.Row="1" Margin="0,4,0,24">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Text="Jobs"
+                                               Foreground="#94A3B8"
+                                               FontSize="14"
+                                               Margin="0,0,0,16"/>
+
+                                    <StackPanel Grid.Row="1" 
+                                                Orientation="Horizontal"
+                                                HorizontalAlignment="Right">
+                                        <TextBlock Text="Monthly"
+                                                   Foreground="#94A3B8"
+                                                   FontSize="14"
+                                                   Margin="0,0,24,0"
+                                                   Cursor="Hand"/>
+                                        <TextBlock Text="Quarterly"
+                                                   Foreground="#94A3B8"
+                                                   FontSize="14"
+                                                   Margin="0,0,24,0"
+                                                   Cursor="Hand"/>
+                                        <TextBlock Text="Semi annual"
+                                                   Foreground="#94A3B8"
+                                                   FontSize="14"
+                                                   Margin="0,0,24,0"
+                                                   Cursor="Hand"/>
+                                        <TextBlock Text="Annual"
+                                                   Foreground="#94A3B8"
+                                                   FontSize="14"
+                                                   Cursor="Hand"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Progress Bars -->
+                                <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                                    <!-- Cancelled -->
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Cancelled" Foreground="#64748B" FontSize="14"/>
+                                        <Grid Grid.Column="1" Margin="16,0">
+                                            <Border Background="#A855F7" Opacity="0.1" Height="14" CornerRadius="7"/>
+                                            <Border Background="#A855F7" Height="14" CornerRadius="7" HorizontalAlignment="Left"
+                                                    Width="{Binding CancelledPercent, Converter={StaticResource MultiplyConverter}, ConverterParameter=300}">
+                                                <Grid>
+                                                    <TextBlock Text="Jobs" Foreground="White" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                                                    <TextBlock Text="{Binding CancelledPercentText}" Foreground="White" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Grid.Column="2" Text="{Binding CancelledCount}" Foreground="#1E293B" FontWeight="SemiBold" FontSize="14"/>
+                                    </Grid>
+                                    <!-- In progress -->
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="In progress" Foreground="#64748B" FontSize="14"/>
+                                        <Grid Grid.Column="1" Margin="16,0">
+                                            <Border Background="#06B6D4" Opacity="0.1" Height="14" CornerRadius="7"/>
+                                            <Border Background="#06B6D4" Height="14" CornerRadius="7" HorizontalAlignment="Left"
+                                                    Width="{Binding InProgressPercent, Converter={StaticResource PercentToWidthConverter}, ConverterParameter=200}">
+                                                <Grid>
+                                                    <TextBlock Text="Jobs" Foreground="White" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                                                    <TextBlock Text="{Binding InProgressPercentText}" Foreground="White" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Grid.Column="2" Text="{Binding InProgressCount}" Foreground="#1E293B" FontWeight="SemiBold" FontSize="14"/>
+                                    </Grid>
+                                    <!-- Pending -->
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Pending" Foreground="#64748B" FontSize="14"/>
+                                        <Grid Grid.Column="1" Margin="16,0">
+                                            <Border Background="#EC4899" Opacity="0.1" Height="14" CornerRadius="7"/>
+                                            <Border Background="#EC4899" Height="14" CornerRadius="7" HorizontalAlignment="Left"
+                                                    Width="{Binding PendingPercent, Converter={StaticResource PercentToWidthConverter}, ConverterParameter=200}">
+                                                <Grid>
+                                                    <TextBlock Text="Jobs" Foreground="White" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                                                    <TextBlock Text="{Binding PendingPercentText}" Foreground="White" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Grid.Column="2" Text="{Binding PendingCount}" Foreground="#1E293B" FontWeight="SemiBold" FontSize="14"/>
+                                    </Grid>
+                                    <!-- Finished -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Finished" Foreground="#64748B" FontSize="14"/>
+                                        <Grid Grid.Column="1" Margin="16,0">
+                                            <Border Background="#3B82F6" Opacity="0.1" Height="14" CornerRadius="7"/>
+                                            <Border Background="#3B82F6" Height="14" CornerRadius="7" HorizontalAlignment="Left"
+                                                    Width="{Binding FinishedPercent, Converter={StaticResource PercentToWidthConverter}, ConverterParameter=200}">
+                                                <Grid>
+                                                    <TextBlock Text="Jobs" Foreground="White" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                                                    <TextBlock Text="{Binding FinishedPercentText}" Foreground="White" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Grid.Column="2" Text="{Binding FinishedCount}" Foreground="#1E293B" FontWeight="SemiBold" FontSize="14"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Jobs per client -->
+                <Border Background="#22C55E"
+                        BorderBrush="#F1F5F9"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Effect="{StaticResource DropShadowEffect}">
+                    <Grid DataContext="{Binding viewModel, RelativeSource={RelativeSource AncestorType=Page}}">
+                        <!-- Fond vert supérieur -->
+                        <Border Height="160"
+                                Background="#22C55E"
+                                CornerRadius="24,24,0,0"
+                                VerticalAlignment="Top"/>
+
+                        <Grid Margin="32">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="Jobs per client"
+                                       FontSize="24"
+                                       FontWeight="SemiBold"
+                                       Foreground="White"/>
+
+                            <TextBlock Grid.Row="1"
+                                       Text="Jobs distribution between the company clients"
+                                       FontSize="14"
+                                       Foreground="White"
+                                       Opacity="0.8"
+                                       TextWrapping="Wrap"
+                                       Margin="0,8,0,32"/>
+
+                            <!-- Client distribution grid -->
+                            <UniformGrid Grid.Row="2" 
+                                         Columns="2" 
+                                         Rows="2"
+                                         Margin="-12">
+                                <Border Background="White"
+                                        CornerRadius="16"
+                                        Margin="12"
+                                        Effect="{StaticResource DropShadowEffect}">
+                                    <StackPanel VerticalAlignment="Center"
+                                                HorizontalAlignment="Center"
+                                                Margin="24">
+                                        <TextBlock Text= "{Binding company_titleOne}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="16"
+                                                   Foreground="#1E293B"
+                                                   HorizontalAlignment="Center"/>
+                                        <TextBlock Text= "{Binding owner_nameOne}"
+                                                   Foreground="#64748B"
+                                                   FontSize="14"
+                                                   Margin="0,8,0,0"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="White"
+                                        CornerRadius="16"
+                                        Margin="12"
+                                        Effect="{StaticResource DropShadowEffect}">
+                                    <StackPanel VerticalAlignment="Center"
+                                                HorizontalAlignment="Center"
+                                                Margin="24">
+                                        <TextBlock Text= "{Binding company_titleTwo}"
+                                               FontWeight="SemiBold"
+                                               FontSize="16"
+                                               Foreground="#1E293B"
+                                               HorizontalAlignment="Center"/>
+                                        <TextBlock Text= "{Binding owner_nameTwo}"
+                                               Foreground="#64748B"
+                                               FontSize="14"
+                                               Margin="0,8,0,0"
+                                               HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="White"
+                                        CornerRadius="16"
+                                        Margin="12"
+                                        Effect="{StaticResource DropShadowEffect}">
+                                    <StackPanel VerticalAlignment="Center"
+                                                HorizontalAlignment="Center"
+                                                Margin="24">
+                                        <TextBlock Text= "{Binding company_titleThree}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="16"
+                                                   Foreground="#1E293B"
+                                                   HorizontalAlignment="Center"/>
+                                        <TextBlock Text= "{Binding owner_nameThree}"
+                                                   Foreground="#64748B"
+                                                   FontSize="14"
+                                                   Margin="0,8,0,0"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="White"
+                                        CornerRadius="16"
+                                        Margin="12"
+                                        Effect="{StaticResource DropShadowEffect}">
+                                    <StackPanel VerticalAlignment="Center"
+                                                HorizontalAlignment="Center"
+                                                Margin="24">
+                                        <TextBlock Text= "{Binding company_titleFour}"
+                                           FontWeight="SemiBold"
+                                           FontSize="16"
+                                           Foreground="#1E293B"
+                                           HorizontalAlignment="Center"/>
+                                        <TextBlock Text= "{Binding owner_nameFour}"
+                                           Foreground="#64748B"
+                                           FontSize="14"
+                                           Margin="0,8,0,0"
+                                           HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page> 

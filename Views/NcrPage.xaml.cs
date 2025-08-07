@@ -1,0 +1,464 @@
+﻿using Front_essetrack.Models;
+using Front_essetrack.payload.api;
+using Front_essetrack.payload.modelView;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Collections.ObjectModel;
+using System.Net.Http.Headers;
+
+namespace Front_essetrack.Views
+{
+    /// <summary>
+    /// Logique d'interaction pour NcrPage.xaml
+    /// </summary>
+    public partial class NcrPage : Page, INotifyPropertyChanged
+    {
+        private NcrViewModel _ncrViewModel;
+        public NcrViewModel NcrViewModel
+        {
+            get { return _ncrViewModel; }
+            set
+            {
+                _ncrViewModel = value;
+                OnPropertyChanged(nameof(NcrViewModel));
+            }
+        }
+
+        private bool _isLoading;
+        public bool IsLoading
+        {
+            get { return _isLoading; }
+            set
+            {
+                _isLoading = value;
+                OnPropertyChanged(nameof(IsLoading));
+            }
+        }
+
+        private Grid PopupContainer;
+        private List<NcrViewXML> allNcrs;
+
+        private int _currentPage = 1;
+        public int CurrentPage
+        {
+            get => _currentPage;
+            set
+            {
+                _currentPage = value;
+                OnPropertyChanged(nameof(CurrentPage));
+                RefreshGrid();
+            }
+        }
+
+        private int _pageSize = 10;
+        public int PageSize
+        {
+            get => _pageSize;
+            set
+            {
+                _pageSize = value;
+                OnPropertyChanged(nameof(PageSize));
+                CurrentPage = 1; 
+                RefreshGrid();
+            }
+        }
+
+        private int _totalItems;
+        public int TotalItems
+        {
+            get => _totalItems;
+            set
+            {
+                _totalItems = value;
+                OnPropertyChanged(nameof(TotalItems));
+            }
+        }
+
+        public int TotalPages => (int)Math.Ceiling((double)TotalItems / PageSize);
+
+        private string _paginationSummary;
+        public string PaginationSummary
+        {
+            get => _paginationSummary;
+            set
+            {
+                _paginationSummary = value;
+                OnPropertyChanged(nameof(PaginationSummary));
+            }
+        }
+
+        private bool _canGoToPreviousPage;
+        public bool CanGoToPreviousPage
+        {
+            get => _canGoToPreviousPage;
+            set
+            {
+                _canGoToPreviousPage = value;
+                OnPropertyChanged(nameof(CanGoToPreviousPage));
+            }
+        }
+
+        private bool _canGoToNextPage;
+        public bool CanGoToNextPage
+        {
+            get => _canGoToNextPage;
+            set
+            {
+                _canGoToNextPage = value;
+                OnPropertyChanged(nameof(CanGoToNextPage));
+            }
+        }
+
+        public ObservableCollection<PaginationNumber> PaginationNumbers { get; set; }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        protected virtual void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        public NcrPage()
+        {
+            InitializeComponent();
+            NcrViewModel = new NcrViewModel();
+            PaginationNumbers = new ObservableCollection<PaginationNumber>();
+            DataContext = this;
+            LoadNcrs(1, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
+        }
+
+        private async void LoadNcrs(int page, string search = "", string status = "all")
+        {
+            IsLoading = true;
+            /*try
+            {
+                using (var client = new HttpClient())
+                {
+                    var response = await client.GetAsync($"https://app.essetrack.com/api/ncr/get?page={page}&search={search}&status={status}");
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var responseString = await response.Content.ReadAsStringAsync();
+                        var apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(responseString);
+                        NcrViewModel.UpdateData(apiResponse);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"An error occurred: {ex.Message}");
+            }
+            finally
+            {
+                IsLoading = false;
+            }*/
+            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+            string token = Properties.Settings.Default.Token;
+            try
+            {
+                using (HttpClient client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                    using (var form = new MultipartFormDataContent())
+                    {
+                        form.Add(new StringContent("getNCRs"), "action");
+
+                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                        response.EnsureSuccessStatusCode();
+
+                        string json = await response.Content.ReadAsStringAsync();
+
+                        // Correction: si la réponse est "No Data Found", on retourne une liste vide sans erreur
+                        if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
+                        {
+                            allNcrs = new List<NcrViewXML>();
+                            RefreshGrid();
+                            return;
+                        }
+
+                        NcrApiResponse apiResponse = null;
+                        try
+                        {
+                            apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
+                        }
+                        catch (JsonException)
+                        {
+                            allNcrs = new List<NcrViewXML>();
+                            RefreshGrid();
+                            return;
+                        }
+                        if (apiResponse.data == null || !apiResponse.data.Any())
+                        {
+                            allNcrs = new List<NcrViewXML>();
+                            RefreshGrid();
+                            return;
+                        }
+                        
+                        allNcrs = new List<NcrViewXML>();
+
+                        foreach (var iter in apiResponse.data)
+                        {
+
+                            var viewModel = new NcrViewXML
+                            {
+                                company_asset_id = iter.company_asset_id,
+                                title = iter.title,
+                                creation_date = iter.creation_date,
+                                note = iter.note,
+                                image = iter.image,
+                                status = iter.status
+                            };
+
+                            allNcrs.Add(viewModel);
+
+                        }
+                        RefreshGrid();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load NCR: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void RefreshGrid()
+        {
+            if (allNcrs == null) return;
+            
+            var filteredNcrs = allNcrs;
+
+            // Search filter (for asset id)
+            var searchText = searchBox.Text;
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                filteredNcrs = filteredNcrs.Where(n => n.company_asset_id.HasValue && n.company_asset_id.Value.ToString().Contains(searchText)).ToList();
+            }
+
+            // Status filter
+            if (StatusFilter.SelectedItem is ComboBoxItem statusItem && statusItem.Content.ToString() != "—")
+            {
+                var status = statusItem.Content.ToString().ToLower();
+                filteredNcrs = filteredNcrs.Where(n => n.status.ToLower() == status).ToList();
+            }
+
+            // Title filter
+            var titleText = TitleFilter.Text;
+            if (!string.IsNullOrWhiteSpace(titleText))
+            {
+                filteredNcrs = filteredNcrs.Where(n => n.title.ToLower().Contains(titleText.ToLower())).ToList();
+            }
+            
+            TotalItems = filteredNcrs.Count;
+
+            var pagedNcrs = filteredNcrs.Skip((CurrentPage - 1) * PageSize).Take(PageSize).ToList();
+            NcrGrid.ItemsSource = new ObservableCollection<NcrViewXML>(pagedNcrs);
+
+            int from = (TotalItems == 0) ? 0 : (CurrentPage - 1) * PageSize + 1;
+            int to = Math.Min(CurrentPage * PageSize, TotalItems);
+            PaginationSummary = $"Showing {from}-{to} of {TotalItems}";
+            CanGoToPreviousPage = CurrentPage > 1;
+            CanGoToNextPage = CurrentPage < TotalPages;
+            UpdatePaginationControls();
+        }
+
+        private void UpdatePaginationControls()
+        {
+            PaginationNumbers.Clear();
+            if (TotalPages == 0) return;
+
+            if (TotalPages <= 7)
+            {
+                for (int i = 1; i <= TotalPages; i++)
+                {
+                    PaginationNumbers.Add(new PaginationNumber { Number = i, IsCurrentPage = i == CurrentPage });
+                }
+            }
+            else
+            {
+                // Always show first page
+                PaginationNumbers.Add(new PaginationNumber { Number = 1, IsCurrentPage = 1 == CurrentPage });
+
+                if (CurrentPage > 4)
+                {
+                    PaginationNumbers.Add(new PaginationNumber { Number = -1 }); // Separator
+                }
+
+                int start = Math.Max(2, CurrentPage - 2);
+                int end = Math.Min(TotalPages - 1, CurrentPage + 2);
+
+                if (CurrentPage <= 4)
+                {
+                    start = 2;
+                    end = 5;
+                }
+                else if (CurrentPage >= TotalPages - 3)
+                {
+                    start = TotalPages - 4;
+                    end = TotalPages - 1;
+                }
+
+                for (int i = start; i <= end; i++)
+                {
+                    PaginationNumbers.Add(new PaginationNumber { Number = i, IsCurrentPage = i == CurrentPage });
+                }
+
+                if (CurrentPage < TotalPages - 3)
+                {
+                    PaginationNumbers.Add(new PaginationNumber { Number = -1 }); // Separator
+                }
+
+                // Always show last page
+                PaginationNumbers.Add(new PaginationNumber { Number = TotalPages, IsCurrentPage = TotalPages == CurrentPage });
+            }
+        }
+
+        private void SearchBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                RefreshGrid();
+            }
+        }
+
+        private void Pagination_PageChanged(object sender, int page)
+        {
+            LoadNcrs(page, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
+        }
+
+        private void AddNcr_Click(object sender, RoutedEventArgs e)
+        {
+            var popup = new AddNcrPopup();
+
+            popup.NcrAdded += (s, args) =>
+            {
+                LoadNcrs(1, NcrViewModel.SearchText, NcrViewModel.SelectedStatus); 
+                if (PopupContainer != null)
+                {
+                    PopupContainer.Visibility = Visibility.Collapsed;
+                    PopupContainer.Children.Clear();
+                }
+            };
+
+            popup.RequestClose += (s, args) =>
+            {
+                if (PopupContainer != null)
+                {
+                    PopupContainer.Visibility = Visibility.Collapsed;
+                    PopupContainer.Children.Clear();
+                }
+            };
+
+            if (this.Content is Grid rootGrid)
+            {
+                PopupContainer = new Grid
+                {
+                    Name = "PopupHost",
+                    Background = Brushes.Transparent,
+                    Visibility = Visibility.Collapsed
+                };
+                Grid.SetRowSpan(PopupContainer, rootGrid.RowDefinitions.Count > 0 ? rootGrid.RowDefinitions.Count : 1);
+                Grid.SetColumnSpan(PopupContainer, rootGrid.ColumnDefinitions.Count > 0 ? rootGrid.ColumnDefinitions.Count : 1);
+                rootGrid.Children.Add(PopupContainer);
+                
+                popup.HorizontalAlignment = HorizontalAlignment.Center;
+                popup.VerticalAlignment = VerticalAlignment.Center;
+
+                PopupContainer.Children.Clear();
+                PopupContainer.Children.Add(popup);
+                PopupContainer.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void EditButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is Ncr ncr)
+            {
+                MessageBox.Show($"Editing NCR: {ncr.Title}", "Edit NCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                // Future navigation to an edit page can be implemented here.
+            }
+        }
+
+        private void DeleteButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is Ncr ncr)
+            {
+                var result = MessageBox.Show($"Are you sure you want to delete NCR: {ncr.Title}?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (result == MessageBoxResult.Yes)
+                {
+                    // Call your delete logic here, then refresh the list.
+                    MessageBox.Show($"NCR '{ncr.Title}' would be deleted.", "Delete NCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                    LoadNcrs(NcrViewModel.CurrentPage, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
+                }
+            }
+        }
+
+        private void OnSearchTextChanged(object sender, TextChangedEventArgs e) 
+        {
+            RefreshGrid();
+        }
+        private void OnFilterButtonClick(object sender, RoutedEventArgs e) 
+        {
+            FilterPopup.IsOpen = !FilterPopup.IsOpen;
+        }
+        private void OnPageSizeChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var comboBox = sender as ComboBox;
+            if (comboBox?.SelectedItem is ComboBoxItem item)
+            {
+                if (item.Content is TextBlock textBlock)
+                {
+                    PageSize = int.Parse(textBlock.Text);
+                }
+                else
+                {
+                    PageSize = int.Parse(item.Content.ToString());
+                }
+            }
+        }
+        private void OnPreviousPageClick(object sender, RoutedEventArgs e)
+        {
+            if (CanGoToPreviousPage)
+            {
+                CurrentPage--;
+            }
+        }
+        private void OnNextPageClick(object sender, RoutedEventArgs e)
+        {
+            if (CanGoToNextPage)
+            {
+                CurrentPage++;
+            }
+        }
+        
+        private void TitleFilter_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            RefreshGrid();
+        }
+
+        private void StatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            RefreshGrid();
+        }
+
+        private void OnPageNumberClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is int page)
+            {
+                if (page > 0)
+                {
+                    CurrentPage = page;
+                }
+            }
+        }
+    }
+}

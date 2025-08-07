@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page x:Class="Front_essetrack.Views.DrawingPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+      xmlns:local="clr-namespace:Front_essetrack.Views"
+      mc:Ignorable="d"
+      Title="Drawing Editor"
+      Background="White">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header with navigation -->
+        <Border Grid.Row="0" Background="#F9FAFB" BorderBrush="#E5E7EB" BorderThickness="0,0,0,1" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="BackButton" 
+                       Grid.Column="0" 
+                       Content="← Back" 
+                       Click="BackButton_Click"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       Foreground="#0F172A"
+                       FontWeight="SemiBold"
+                       Cursor="Hand"/>
+
+                <TextBlock Grid.Column="1" 
+                         Text="Drawing Editor" 
+                         HorizontalAlignment="Center" 
+                         VerticalAlignment="Center"
+                         FontSize="16"
+                         FontWeight="SemiBold"
+                         Foreground="#0F172A"/>
+
+                <Button x:Name="SaveButton" 
+                       Grid.Column="2" 
+                       Content="Save" 
+                       Click="SaveButton_Click"
+                       Background="#3B82F6"
+                       Foreground="White"
+                       Padding="16,8"
+                       BorderThickness="0"
+                       Cursor="Hand">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="4"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Centrer le bouton "Start Drawing" et ajouter une ligne de séparation -->
+        <StackPanel Grid.Row="1" Margin="10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="StartDrawingButton" Content="Start Drawing" 
+                        Grid.Column="1"
+                        HorizontalAlignment="Center" 
+                        Padding="15,5"
+                        Background="#3498db"
+                        Foreground="White"
+                        BorderThickness="0"
+                        Click="StartDrawingButton_Click"/>
+            </Grid>
+            
+            <!-- Ligne de séparation entre Draw et Years -->
+            <Border Height="1" Background="#e0e0e0" Margin="0,15,0,15"/>
+        </StackPanel>
+
+        <!-- WebView2 for drawing interface -->
+        <wv2:WebView2 x:Name="drawingWebView" 
+                     Grid.Row="2"/>
+    </Grid>
+</Page> 

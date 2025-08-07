@@ -1,0 +1,816 @@
+﻿<UserControl x:Class="Front_essetrack.Views.Shared.MainLayout"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:converters="clr-namespace:Front_essetrack.Converters"
+             xmlns:system="clr-namespace:System;assembly=mscorlib"
+             xmlns:local="clr-namespace:Front_essetrack.Views.Shared"
+             mc:Ignorable="d"
+             Background="{DynamicResource PrimaryBackground}">
+
+    <UserControl.Resources>
+        <!-- Converter for online/offline status -->
+        <converters:BooleanToColorConverter x:Key="BooleanToColorConverter" 
+                                          OnlineColor="#22C55E"
+                                          OfflineColor="#94A3B8"/>
+
+        <!-- Converter pour les nuages (online/offline) -->
+        <converters:BooleanToColorConverter x:Key="CloudColorConverter" 
+                                          OnlineColor="#22C55E"
+                                          OfflineColor="#EF4444"/>
+
+        <!-- Converter pour la visibilité -->
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+
+        <converters:CountToVisibilityConverter x:Key="CountToVisibilityConverter"/>
+
+        <Style x:Key="MenuButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="24,12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Width" Value="240"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            VerticalAlignment="{TemplateBinding VerticalAlignment}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SubMenuButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="56,0,24,0"/>
+        </Style>
+
+        <Style x:Key="ToggleButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="border" 
+                                Background="#E2E8F0"
+                                CornerRadius="12"
+                                Width="44"
+                                Height="24">
+                            <Border x:Name="indicator"
+                                    Width="18"
+                                    Height="18"
+                                    CornerRadius="9"
+                                    Background="White"
+                                    HorizontalAlignment="Left"
+                                    Margin="3,0,0,0">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#1E293B"
+                                                    BlurRadius="4"
+                                                    ShadowDepth="1"
+                                                    Opacity="0.1"/>
+                                </Border.Effect>
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#3B82F6"/>
+                                <Setter TargetName="indicator" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="indicator" Property="Margin" Value="0,0,3,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour le ScrollBar -->
+        <Style x:Key="ScrollBarStyle" TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="Transparent"
+                                Margin="0,0,0,0">
+                            <Track x:Name="PART_Track" 
+                                   IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="thumbBorder" 
+                                                        Background="#475569"
+                                                        Width="8"
+                                                        CornerRadius="0"
+                                                        HorizontalAlignment="Right">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Opacity" Value="0"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=ComputedVerticalScrollBarVisibility}" Value="Visible">
+                                                                    <Setter Property="Opacity" Value="0.4"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="True">
+                                                                    <Setter Property="Opacity" Value="0.8"/>
+                                                                    <Setter Property="Background" Value="#334155"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour le ScrollViewer -->
+        <Style x:Key="SlimScrollViewer" TargetType="ScrollViewer">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid>
+                            <ScrollContentPresenter Margin="0,0,8,0"/>
+                            <ScrollBar x:Name="PART_VerticalScrollBar"
+                                     HorizontalAlignment="Right"
+                                     Value="{TemplateBinding VerticalOffset}"
+                                     Maximum="{TemplateBinding ScrollableHeight}"
+                                     ViewportSize="{TemplateBinding ViewportHeight}"
+                                     Style="{StaticResource ScrollBarStyle}"
+                                     Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Styles pour les effets d'ombre renforcés -->
+        <DropShadowEffect x:Key="DropShadowEffect"
+                          BlurRadius="12"
+                          Direction="270"
+                          ShadowDepth="4"
+                          Color="#1E293B"
+                          Opacity="0.08"/>
+
+        <DropShadowEffect x:Key="SoftShadowEffect"
+                          BlurRadius="8"
+                          Direction="270"
+                          ShadowDepth="2"
+                          Color="#1E293B"
+                          Opacity="0.06"/>
+
+        <!-- Style pour les boutons d'icônes -->
+        <Style x:Key="IconButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" 
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour le mode sombre -->
+        <Style x:Key="DarkModeButton" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" 
+                                Background="Transparent"
+                                CornerRadius="8"
+                                Width="40"
+                                Height="40">
+                            <Path x:Name="moonIcon"
+                                  Data="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                                  Fill="#94A3B8"
+                                  Width="20"
+                                  Height="20"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProfileButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="16">
+                            <Image x:Name="NavbarAvatarTemplate"
+                                   Width="32"
+                                   Height="32"
+                                   Stretch="UniformToFill"
+                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="16,16" 
+                                                   RadiusX="16" 
+                                                   RadiusY="16"/>
+                                </Image.Clip>
+                            </Image>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour le popup Settings -->
+        <Style x:Key="SettingsPopupStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="Width" Value="240"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="12" Direction="270" ShadowDepth="4" Color="#1E293B" Opacity="0.2"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Style pour les boutons du popup Settings -->
+        <Style x:Key="SettingsButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            VerticalAlignment="{TemplateBinding VerticalAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="MainGrid">
+        <!-- Left Sidebar -->
+        <Border x:Name="SidebarBorder" Width="240" Background="{DynamicResource SidebarBackground}" HorizontalAlignment="Left">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="1"/>
+                </Grid.ColumnDefinitions>
+
+                <DockPanel>
+                    <!-- Logo -->
+                    <Image Source="/Front_essetrack;component/Assets/logo_login.png" 
+                           Height="45" 
+                           Width="220"
+                           HorizontalAlignment="Center"
+                           Margin="10,15,10,25"
+                           DockPanel.Dock="Top"/>
+
+                    <!-- Scrollable Content -->
+                    <ScrollViewer Style="{StaticResource SlimScrollViewer}"
+                                 VerticalScrollBarVisibility="Auto"
+                                 DockPanel.Dock="Top">
+                        <StackPanel>
+                            <!-- Menu Items -->
+                            <StackPanel Margin="0,0,0,0">
+                                <!-- Dashboards -->
+                                <Border Background="Transparent">
+                                    <Button Style="{StaticResource MenuButton}" Click="Dashboard_Click">
+                                        <Grid Width="192">
+                                            <DockPanel LastChildFill="True">
+                                                <Path Data="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                                                      Fill="#64748B" 
+                                                      Width="20" Height="20"/>
+                                                <TextBlock Text="Dashboards" 
+                                                         Foreground="#64748B"
+                                                         FontSize="14"
+                                                         Margin="12,0,0,0"/>
+                                            </DockPanel>
+                                        </Grid>
+                                    </Button>
+                                </Border>
+
+                                <!-- Our Jobs avec sous-menus -->
+                                <Border Background="Transparent">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource MenuButton}" Click="ToggleJobsMenu">
+                                            <Grid Width="192">
+                                                <DockPanel LastChildFill="True">
+                                                    <Path Data="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                                                          Fill="#64748B" 
+                                                          Width="20" Height="20"/>
+                                                    <TextBlock Text="Our Jobs" 
+                                                             Foreground="#64748B"
+                                                             FontSize="14"
+                                                             Margin="12,0,0,0"/>
+                                                    <TextBlock x:Name="JobsToggle" 
+                                                             Text="+" 
+                                                             Foreground="#64748B"
+                                                             FontSize="16"
+                                                             FontWeight="SemiBold"
+                                                             DockPanel.Dock="Right"
+                                                             HorizontalAlignment="Right"
+                                                             Margin="0,0,24,0"/>
+                                                </DockPanel>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel x:Name="JobsSubMenu" Visibility="Collapsed" Margin="0,4,0,8">
+                                            <Button Content="Jobs" Style="{StaticResource SubMenuButton}" Click="Jobs_Click"/>
+                                            <Button Content="Assigned Jobs" Style="{StaticResource SubMenuButton}" Click="AssignedJobs_Click"/>
+                                            <Button Content="Clients" Style="{StaticResource SubMenuButton}" Click="Clients_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Assets -->
+                                <Border Background="Transparent">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource MenuButton}" Click="ToggleAssetsMenu">
+                                            <Grid Width="192">
+                                                <DockPanel LastChildFill="True">
+                                                    <Path Data="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                                                          Fill="#64748B" 
+                                                          Width="20" Height="20"/>
+                                                    <TextBlock Text="Assets" 
+                                                             Foreground="#64748B"
+                                                             FontSize="14"
+                                                             Margin="12,0,0,0"/>
+                                                    <TextBlock x:Name="AssetsToggle" 
+                                                             Text="+" 
+                                                             Foreground="#64748B"
+                                                             FontSize="16"
+                                                             FontWeight="SemiBold"
+                                                             DockPanel.Dock="Right"
+                                                             HorizontalAlignment="Right"
+                                                             Margin="0,0,24,0"/>
+                                                </DockPanel>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel x:Name="AssetsSubMenu" Visibility="Collapsed" Margin="0,4,0,8">
+                                            <Button Content="Districts" Style="{StaticResource SubMenuButton}" Click="Districts_Click"/>
+                                            <Button Content="Areas" Style="{StaticResource SubMenuButton}" Click="Areas_Click"/>
+                                            <Button Content="Surfaces" Style="{StaticResource SubMenuButton}" Click="Surfaces_Click"/>
+                                            <Button Content="Assets" Style="{StaticResource SubMenuButton}" Click="Assets_Click"/>
+                                            <Button Content="Asset Types" Style="{StaticResource SubMenuButton}" Click="AssetTypes_Click"/>
+                                            <Button Content="NCR" Style="{StaticResource SubMenuButton}" Click="NCR_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Sync Queue -->
+                                <Border Background="Transparent">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource MenuButton}" Click="ToggleSyncMenu">
+                                            <Grid Width="192">
+                                                <DockPanel LastChildFill="True">
+                                                    <Path Data="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                                          Fill="#64748B" 
+                                                          Width="20" Height="20"/>
+                                                    <TextBlock Text="Sync Queue" 
+                                                             Foreground="#64748B"
+                                                             FontSize="14"
+                                                             Margin="12,0,0,0"/>
+                                                    <TextBlock x:Name="SyncToggle" 
+                                                             Text="+" 
+                                                             Foreground="#64748B"
+                                                             FontSize="16"
+                                                             FontWeight="SemiBold"
+                                                             DockPanel.Dock="Right"
+                                                             HorizontalAlignment="Right"
+                                                             Margin="0,0,24,0"/>
+                                                </DockPanel>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel x:Name="SyncSubMenu" Visibility="Collapsed" Margin="0,4,0,8">
+                                            <Button Content="Pending Sync Assets" Style="{StaticResource SubMenuButton}" Click="PendingSyncAssets_Click"/>
+                                            <Button Content="Pending Sync Districts" Style="{StaticResource SubMenuButton}" Click="PendingSyncDistricts_Click"/>
+                                            <Button Content="Pending Sync Areas" Style="{StaticResource SubMenuButton}" Click="PendingSyncAreas_Click"/>
+                                            <Button Content="Pending Sync Surfaces" Style="{StaticResource SubMenuButton}" Click="PendingSyncSurfaces_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Reports -->
+                                <Border Background="Transparent">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource MenuButton}" Click="ToggleReportsMenu">
+                                            <Grid Width="192">
+                                                <DockPanel LastChildFill="True">
+                                                    <Path Data="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                                          Fill="#64748B" 
+                                                          Width="20" Height="20"/>
+                                                    <TextBlock Text="Reports" 
+                                                             Foreground="#64748B"
+                                                             FontSize="14"
+                                                             Margin="12,0,0,0"/>
+                                                    <TextBlock x:Name="ReportsToggle" 
+                                                             Text="+" 
+                                                             Foreground="#64748B"
+                                                             FontSize="16"
+                                                             FontWeight="SemiBold"
+                                                             DockPanel.Dock="Right"
+                                                             HorizontalAlignment="Right"
+                                                             Margin="0,0,24,0"/>
+                                                </DockPanel>
+                                            </Grid>
+                                        </Button>
+                                        <StackPanel x:Name="ReportsSubMenu" Visibility="Collapsed" Margin="0,4,0,8">
+                                            <Button Content="Ready for Review" Style="{StaticResource SubMenuButton}" Click="SubmittedReports_Click"/>
+                                            <Button Content="Rejected" Style="{StaticResource SubMenuButton}" Click="RejectedReports_Click"/>
+                                            <Button Content="Completed" Style="{StaticResource SubMenuButton}" Click="CompletedReports_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Copyright -->
+                            <TextBlock Text="Copyright © 2025 EsseTrack Inc."
+                                     Foreground="#64748B"
+                                     FontSize="12"
+                                     HorizontalAlignment="Left"
+                                     Margin="24,32,24,24"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+
+                <!-- Séparateur vertical -->
+                <Rectangle Grid.Column="1" 
+                         Fill="#E2E8F0" 
+                         Width="1" 
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Stretch"/>
+            </Grid>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Margin="240,0,0,0">
+            <!-- Top Navigation Bar -->
+            <Border x:Name="NavbarBorder" 
+                    Height="72" 
+                    VerticalAlignment="Top" 
+                    Background="{DynamicResource NavbarBackground}"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource Border}">
+                <Grid Margin="24,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- User Info -->
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="HelloText" 
+                                 Text="Hello Khalel" 
+                                 FontSize="16" 
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource PrimaryForeground}"
+                                 Margin="0,0,0,4"/>
+                        <TextBlock x:Name="CompanyText"
+                                 Text="Company Name" 
+                                 FontSize="14"
+                                 Foreground="{DynamicResource SecondaryForeground}"/>
+                    </StackPanel>
+
+                    <!-- Right Side Controls -->
+                    <StackPanel Grid.Column="1" 
+                                Orientation="Horizontal" 
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Margin="0,0,12,0">
+                        <!-- Online/Offline Toggle with text -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,32,0">
+                            <TextBlock Text="Offline" 
+                                     x:Name="OfflineText"
+                                     Foreground="#94A3B8"
+                                     FontSize="14"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,8,0"/>
+                            <ToggleButton x:Name="OnlineToggle"
+                                        Style="{StaticResource ToggleButtonStyle}"
+                                        Click="ToggleOnlineStatus"
+                                        Margin="0,0,8,0"/>
+                            <TextBlock Text="Online"
+                                     x:Name="OnlineText"
+                                     Foreground="#94A3B8"
+                                     FontSize="14"
+                                     VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- Theme Toggle -->
+                        <Button Style="{StaticResource DarkModeButton}"
+                                Click="ToggleTheme"
+                                Margin="0,0,24,0"/>
+
+                        <!-- Notifications -->
+                        <Button Style="{StaticResource IconButtonStyle}"
+                                Margin="0,0,24,0"
+                                Name="NotificationsButton"
+                                Click="ToggleNotifications">
+                            <Grid>
+                                <Path Data="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
+                                      Fill="#64748B"
+                                      Width="20"
+                                      Height="20"/>
+
+                                <!-- Notification Badge -->
+                                <Border x:Name="NotificationBadge"
+                                        Width="16" Height="16"
+                                        Background="#EF4444"
+                                        CornerRadius="8"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,-4,-4,0">
+                                    <TextBlock Text="3"
+                                             Foreground="White"
+                                             FontSize="10"
+                                             FontWeight="SemiBold"
+                                             HorizontalAlignment="Center"
+                                             VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Button>
+
+                        <!-- Notifications Popup -->
+                        <Popup x:Name="NotificationsPopup" 
+                               IsOpen="False"
+                               PlacementTarget="{Binding ElementName=NotificationsButton}"
+                               Placement="Bottom"
+                               AllowsTransparency="True"
+                               StaysOpen="False"
+                               Margin="0,0,0,0">
+                            <local:NotificationsPopup x:Name="NotificationsPopupControl"/>
+                        </Popup>
+
+                        <!-- Settings -->
+                        <Button Style="{StaticResource IconButtonStyle}"
+                                Name="SettingsButton"
+                                Click="Settings_Click"
+                                Margin="0,0,24,0">
+                            <Path Data="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                  Fill="#64748B"
+                                  Width="20"
+                                  Height="20"/>
+                        </Button>
+
+                        <!-- Settings Popup -->
+                        <Popup x:Name="SettingsPopup" 
+                               IsOpen="False"
+                               PlacementTarget="{Binding ElementName=SettingsButton}"
+                               Placement="Bottom"
+                               VerticalOffset="10"
+                               HorizontalOffset="-180"
+                               AllowsTransparency="True"
+                               StaysOpen="False">
+                            <Border Background="White" 
+                                    BorderBrush="#E2E8F0" 
+                                    BorderThickness="1" 
+                                    CornerRadius="8"
+                                    Width="260">
+                                <StackPanel>
+                                    <!-- Header with title -->
+                                    <Border BorderThickness="0,0,0,1" BorderBrush="#E2E8F0">
+                                        <Grid Height="56">
+                                            <TextBlock Text="Settings" 
+                                                     FontWeight="SemiBold" 
+                                                     FontSize="15" 
+                                                     VerticalAlignment="Center"
+                                                     Margin="24,0,0,0"
+                                                     Foreground="#1E293B"/>
+
+                                            <!-- Cloud Status Icon - Top Right -->
+                                            <Grid HorizontalAlignment="Right" 
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,24,0"
+                                                  Width="22"
+                                                  Height="22">
+                                                <Path x:Name="CloudIconStatus" 
+                                                   Data="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"
+                                                   Fill="{Binding ElementName=OnlineToggle, Path=IsChecked, Converter={StaticResource CloudColorConverter}}"
+                                                   Width="22"
+                                                   Height="22"/>
+                                                <TextBlock Text="×" 
+                                                         Foreground="White" 
+                                                         FontSize="14" 
+                                                         FontWeight="Bold" 
+                                                         HorizontalAlignment="Center" 
+                                                         VerticalAlignment="Center" 
+                                                         Margin="0,0,0,2">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ElementName=OnlineToggle, Path=IsChecked}" Value="False">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Check for Updates Button -->
+                                    <Button Style="{StaticResource SettingsButtonStyle}"
+                                            Click="CheckForUpdates_Click"
+                                            Height="56"
+                                            Background="#F8FAFC">
+                                        <Grid Width="236">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="56"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="44"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Path Grid.Column="0" 
+                                                 Data="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                                 Stroke="#64748B"
+                                                 StrokeThickness="1.5"
+                                                 Width="22"
+                                                 Height="22"
+                                                 HorizontalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="1"
+                                                     Text="Check for Updates"
+                                                     Foreground="#1E293B"
+                                                     FontSize="15"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,0,0"/>
+
+                                            <TextBlock Grid.Column="2"
+                                                     Text="›"
+                                                     FontSize="22"
+                                                     FontWeight="SemiBold"
+                                                     Foreground="#94A3B8"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,0,3"/>
+                                        </Grid>
+                                    </Button>
+
+                                    <!-- Log Out Button -->
+                                    <Button Style="{StaticResource SettingsButtonStyle}"
+                                            Click="Logout_Click"
+                                            Height="56">
+                                        <Grid Width="236">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="56"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="44"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Path Grid.Column="0"
+                                                 Data="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                                                 Stroke="#EF4444"
+                                                 StrokeThickness="1.5"
+                                                 Width="22"
+                                                 Height="22"
+                                                 HorizontalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="1"
+                                                     Text="Log Out"
+                                                     Foreground="#EF4444"
+                                                     FontSize="15"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,0,0"/>
+
+                                            <TextBlock Grid.Column="2"
+                                                     Text="›"
+                                                     FontSize="22"
+                                                     FontWeight="SemiBold"
+                                                     Foreground="#94A3B8"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,0,3"/>
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+
+                        <!-- User Avatar -->
+                        <Button x:Name="ProfileButton"
+                                Width="32"
+                                Height="32"
+                                Click="Profile_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid>
+                                        <Border Width="32"
+                                                Height="32"
+                                                CornerRadius="16"
+                                                Background="#F8FAFC">
+                                            <Image x:Name="NavbarAvatar"
+                                                   Width="32"
+                                                   Height="32"
+                                                   Source="/Front_essetrack;component/Assets/Avatar_homme.png"
+                                                   Stretch="UniformToFill"
+                                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                                <Image.Clip>
+                                                    <EllipseGeometry Center="16,16" 
+                                                                   RadiusX="16" 
+                                                                   RadiusY="16"/>
+                                                </Image.Clip>
+                                            </Image>
+                                        </Border>
+                                        <Border Width="8"
+                                                Height="8"
+                                                CornerRadius="4"
+                                                Background="{Binding ElementName=OnlineToggle, Path=IsChecked, Converter={StaticResource BooleanToColorConverter}}"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,-2,-2">
+                                            <Border.Effect>
+                                                <DropShadowEffect Color="White" 
+                                                                Direction="0" 
+                                                                ShadowDepth="0" 
+                                                                BlurRadius="4"/>
+                                            </Border.Effect>
+                                        </Border>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Profile" Click="Profile_Click"/>
+                                    <MenuItem Header="Logout" Click="Logout_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Page Content -->
+            <Frame x:Name="ContentArea" 
+                   Margin="0,80,0,0" 
+                   NavigationUIVisibility="Hidden"/>
+        </Grid>
+    </Grid>
+</UserControl>

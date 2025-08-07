@@ -1,0 +1,87 @@
+﻿<Page x:Class="Front_essetrack.Views.PendingSyncAssets"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:Front_essetrack.Views"
+      mc:Ignorable="d" 
+      d:DesignHeight="450" d:DesignWidth="800"
+      Title="PendingSyncAssets">
+
+    <Page.Resources>
+        <x:Array x:Key="DummyAssets" Type="sys:String" xmlns:sys="clr-namespace:System;assembly=mscorlib">
+            <sys:String>1</sys:String>
+            <sys:String>2</sys:String>
+            <sys:String>3</sys:String>
+            <sys:String>4</sys:String>
+            <sys:String>5</sys:String>
+            <sys:String>6</sys:String>
+            <sys:String>7</sys:String>
+            <sys:String>8</sys:String>
+            <sys:String>9</sys:String>
+            <sys:String>10</sys:String>
+            <sys:String>11</sys:String>
+            <sys:String>12</sys:String>
+        </x:Array>
+        <!-- Style pour scroll bar fine -->
+        <Style TargetType="ScrollBar" x:Key="FineHorizontalScrollBar">
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <!-- Titre -->
+        <TextBlock Text="Assets" FontWeight="SemiBold" FontSize="20" Margin="32,32,32,24"/>
+        <!-- ScrollViewer + cartes -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Background="Transparent">
+            <ScrollViewer.Resources>
+                <Style TargetType="ScrollBar" BasedOn="{StaticResource FineHorizontalScrollBar}"/>
+            </ScrollViewer.Resources>
+            <ItemsControl x:Name="AssetItemsControl" Width="2600">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="2" Columns="6"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="16" BorderBrush="#2196F3" BorderThickness="1" Margin="16" Background="White" Height="200" Width="350">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="60"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Grid.Row="0" Background="#2196F3" CornerRadius="16,16,0,0">
+                                    <TextBlock Text="Asset" Foreground="White" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="16,0"/>
+                                </Border>
+                                <StackPanel Grid.Row="1" Margin="16,8">
+                                    <TextBlock>
+                                        <Run Text="Equipement ID : " FontWeight="Bold"/>
+                                        <Run  Text="{Binding equipement_id}"/>
+                                    </TextBlock>
+                                    <TextBlock>
+                                        <Run Text="District : " FontWeight="Bold"/>
+                                        <Run  Text="{Binding district_name}"/>
+                                    </TextBlock>
+                                    <TextBlock>
+                                        <Run Text="Area : " FontWeight="Bold"/>
+                                        <Run  Text="{Binding area_name}"/>
+                                    </TextBlock>
+                                    <TextBlock>
+                                        <Run Text="Surface : " FontWeight="Bold"/>
+                                        <Run  Text="{Binding surface_name}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Page>

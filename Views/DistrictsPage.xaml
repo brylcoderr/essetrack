@@ -1,0 +1,310 @@
+﻿<Page x:Class="Front_essetrack.Views.DistrictsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:converters="clr-namespace:Front_essetrack.Converters"
+      Title="Districts"
+      Background="{DynamicResource PrimaryBackground}">
+
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Front_essetrack;component/Resources/Styles.xaml"/>
+                <ResourceDictionary Source="/Front_essetrack;component/Resources/ButtonStyles.xaml"/>
+                <ResourceDictionary Source="/Front_essetrack;component/Resources/ComboBoxStyles.xaml"/>
+                <ResourceDictionary Source="/Front_essetrack;component/Resources/PaginationStyles.xaml"/>
+                <ResourceDictionary Source="/Front_essetrack;component/Resources/SearchStyles.xaml"/>
+                <ResourceDictionary Source="/Front_essetrack;component/Resources/ScrollStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+
+            <!-- Style pour le popup de filtre -->
+            <Style x:Key="FilterPopupStyle" TargetType="Border">
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="Padding" Value="16"/>
+                <Setter Property="Effect">
+                    <Setter.Value>
+                        <DropShadowEffect BlurRadius="8" 
+                                        Direction="270" 
+                                        ShadowDepth="2" 
+                                        Color="#1E293B" 
+                                        Opacity="0.1"/>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Style pour les ComboBox du filtre -->
+            <Style x:Key="FilterComboBoxStyle" TargetType="ComboBox">
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="Margin" Value="0,4,0,16"/>
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Padding" Value="12,8"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Titre et bouton -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Districts"
+                      FontSize="24"
+                      FontWeight="SemiBold"
+                      VerticalAlignment="Center"/>
+            <Button Grid.Column="1"
+                    Content="Add a District"
+                    Style="{StaticResource BrownGoldButtonStyle}"
+                    HorizontalAlignment="Right"
+                    Margin="0,0,24,0"
+                    Click="OnAddDistrictClick"
+                    MinWidth="120"
+                    Height="36"
+                    Padding="16,0"/>
+        </Grid>
+
+        <!-- Table -->
+        <Border Grid.Row="2"
+                Background="White"
+                BorderThickness="1"
+                BorderBrush="#E2E8F0"
+                CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Barre de recherche et filtres -->
+                <Grid Grid.Row="0" Margin="24,24,24,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- Barre de recherche -->
+                    <Border Background="White"
+                            BorderBrush="#E2E8F0"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Height="40">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Data="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                  Stroke="#94A3B8"
+                                  StrokeThickness="2"
+                                  Width="20"
+                                  Height="20"
+                                  Margin="12,0,0,0"/>
+                            <Grid Grid.Column="1">
+                                <TextBlock Text="Search"
+                                          Foreground="#94A3B8"
+                                          Margin="12,0,16,0"
+                                          VerticalAlignment="Center"
+                                          Visibility="{Binding ElementName=searchBox, Path=Text.IsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                <TextBox x:Name="searchBox"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Padding="12,0,16,0"
+                                         Height="40"
+                                         VerticalContentAlignment="Center"
+                                         TextChanged="OnSearchTextChanged"/>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <!-- Bouton Filtres -->
+                    <Button Grid.Column="2"
+                            x:Name="FilterButton"
+                            Style="{StaticResource FilterButtonStyle}"
+                            Click="OnFilterButtonClick"
+                            Width="180"
+                            HorizontalAlignment="Right">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Filters"
+                                     Margin="20,0,8,0"
+                                     Foreground="#64748B"
+                                     FontSize="14"
+                                     VerticalAlignment="Center"/>
+                            <Path Grid.Column="1"
+                                  Data="M19 9l-7 7-7-7"
+                                  Stroke="#64748B"
+                                  StrokeThickness="2"
+                                  Width="18"
+                                  Height="18"
+                                  Margin="0,0,20,0"
+                                  VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                </Grid>
+
+                <!-- DataGrid -->
+                <Grid Grid.Row="1" Margin="24,12,24,0">
+                    <DataGrid  x:Name="DistrictsGrid" ItemsSource="{Binding DisplayedDistricts}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserReorderColumns="False"
+                          CanUserResizeRows="False"
+                          CanUserSortColumns="True"
+                          IsReadOnly="True"
+                          GridLinesVisibility="All"
+                          VerticalGridLinesBrush="#E2E8F0"
+                          HorizontalGridLinesBrush="#E2E8F0"
+                          BorderThickness="0" RowHeaderWidth="0"
+                          Background="White" RowBackground="White" AlternatingRowBackground="White"
+                          SelectionMode="Single" SelectionUnit="FullRow" RowHeight="48" EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True" VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
+                          ScrollViewer.VerticalScrollBarVisibility="Visible" SelectionChanged="DistrictsGrid_SelectionChanged">
+                        <DataGrid.Resources>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="White"/>
+                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter Property="FontSize" Value="14"/>
+                                <Setter Property="Height" Value="40"/>
+                                <Setter Property="Padding" Value="16,0"/>
+                                <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                            </Style>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="BorderThickness" Value="0 0 1 0"/>
+                                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                            </Style>
+                        </DataGrid.Resources>
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="Auto">
+                                <DataGridTemplateColumn.HeaderTemplate>
+                                    <DataTemplate>
+                                        <Grid HorizontalAlignment="Center" Width="40">
+                                            <CheckBox IsChecked="{Binding DataContext.IsAllSelected, RelativeSource={RelativeSource AncestorType=Page}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.HeaderTemplate>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid HorizontalAlignment="Center">
+                                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Client" Binding="{Binding ClientName}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Padding" Value="16,0"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                        <Setter Property="Foreground" Value="#B6862C"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="District Name" Binding="{Binding DistrictName}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Padding" Value="16,0"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- Pagination -->
+                <Grid Grid.Row="2" Margin="24,12,24,24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Show" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Width="60" Height="32" Style="{StaticResource ShowComboBoxStyle}" SelectedIndex="0" SelectionChanged="OnPageSizeChanged">
+                            <ComboBoxItem Style="{StaticResource ShowComboBoxItemStyle}">
+                                <TextBlock Text="10" Foreground="#64748B"/>
+                            </ComboBoxItem>
+                            <ComboBoxItem Style="{StaticResource ShowComboBoxItemStyle}">
+                                <TextBlock Text="20" Foreground="#64748B"/>
+                            </ComboBoxItem>
+                            <ComboBoxItem Style="{StaticResource ShowComboBoxItemStyle}">
+                                <TextBlock Text="50" Foreground="#64748B"/>
+                            </ComboBoxItem>
+                        </ComboBox>
+                        <TextBlock Text="per page" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding PaginationText}" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <Button Content="←" Width="32" Height="32" Margin="0,0,8,0" Click="OnPreviousPageClick" Style="{StaticResource NavigationButtonStyle}"/>
+                        <ItemsControl ItemsSource="{Binding PaginationNumbers}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Number}" Margin="0,0,8,0" Click="OnPageNumberClick">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource PaginationButtonStyle}">
+                                                <Setter Property="Foreground" Value="#64748B" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCurrentPage}" Value="True">
+                                                        <Setter Property="Background" Value="#E2E8F0"/>
+                                                        <Setter Property="Foreground" Value="#1E293B"/>
+                                                        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="→" Width="32" Height="32" Click="OnNextPageClick" Style="{StaticResource NavigationButtonStyle}"/>
+                    </StackPanel>
+                </Grid>
+                <Popup x:Name="FilterPopup" 
+                       StaysOpen="False" 
+                       Placement="Bottom" 
+                       PlacementTarget="{Binding ElementName=FilterButton}"
+                       AllowsTransparency="True">
+                    <Border Style="{StaticResource FilterPopupStyle}"
+                            Width="200">
+                        <StackPanel>
+                            <TextBlock Text="CLIENT" 
+                                       Margin="0,0,0,4"
+                                       FontSize="12"
+                                       Foreground="#64748B"/>
+                            <ComboBox Style="{StaticResource FilterComboBoxStyle}"
+                                      x:Name="ClientFilter"
+                                      ItemsSource="{Binding ClientNames}"
+                                      SelectedItem="{Binding SelectedClient, Mode=TwoWay}"
+                                      Height="40"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>
