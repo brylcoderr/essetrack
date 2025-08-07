@@ -13,6 +13,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -41,89 +42,133 @@ namespace Front_essetrack.Views
         private string _selectedStatus;
         public string SelectedStatus { get => _selectedStatus; set { _selectedStatus = value; OnFilterChanged(); } }
         
-        public ClientPage()
-        {
-            _allClients = new List<ClientViewModel>();
-            DisplayedClients = new ObservableCollection<ClientViewModel>();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            ClientNames = new ObservableCollection<string>();
-            Statuses = new ObservableCollection<string>();
-            
-            InitializeComponent();
-            DataContext = this;
+       public ClientPage()
+{
+    _allClients = new List<ClientViewModel>();
+    DisplayedClients = new ObservableCollection<ClientViewModel>();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
+    ClientNames = new ObservableCollection<string>();
+    Statuses = new ObservableCollection<string>();
 
-            LoadData();
-        }
+    InitializeComponent();
+    DataContext = this;
 
-        private async void LoadData()
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadData();
+    }
+    else
+    {
+        LoadDatafromCache();
+    }
+}
+
+private async void LoadData()
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using (var form = new MultipartFormDataContent())
             {
-                using (HttpClient client = new HttpClient())
+                form.Add(new StringContent("getAllJobsbyCompanyID"), "action");
+                form.Add(new StringContent("19"), "id");
+
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+                string json = await response.Content.ReadAsStringAsync();
+                var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
+
+                if (jobApiResponse?.data != null)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    using (var form = new MultipartFormDataContent())
+                    var groupedClients = jobApiResponse.data
+                        .Where(j => !string.IsNullOrWhiteSpace(j.owner_name) && j.divided_jobs != null && j.divided_jobs.Any())
+                        .GroupBy(j => j.owner_name)
+                        .ToList();
+
+                    _allClients = groupedClients.Select(g =>
                     {
-                        form.Add(new StringContent("getAllJobsbyCompanyID"), "action");
-                        form.Add(new StringContent("19"), "id");
+                        var jobs = g.ToList();
+                        int totalAssets = jobs.Sum(j => j.divided_jobs?.Sum(dj => dj.assets?.Count ?? 0) ?? 0);
 
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-                        string json = await response.Content.ReadAsStringAsync();
-                        var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
+                        string status = jobs.Any(j => j.status == "in-progress") ? "in-progress" :
+                                        jobs.All(j => j.status == "finished") ? "finished" : jobs.First().status;
 
-                        if (jobApiResponse?.data != null)
+                        double avgCompletion = 0;
+                        if (jobs.Count > 0)
                         {
-                            var groupedClients = jobApiResponse.data
-                                .Where(j => !string.IsNullOrWhiteSpace(j.owner_name) && j.divided_jobs != null && j.divided_jobs.Any())
-                                .GroupBy(j => j.owner_name)
-                                .ToList();
-
-                            _allClients = groupedClients.Select(g =>
+                            avgCompletion = jobs.Select(j =>
                             {
-                                var jobs = g.ToList();
-                                int totalAssets = jobs.Sum(j => j.divided_jobs?.Sum(dj => dj.assets?.Count ?? 0) ?? 0);
-                                // Status: 'In-progress' if any job is in-progress, else 'Finished' if all finished, else first status
-                                string status = jobs.Any(j => j.status == "in-progress") ? "in-progress" :
-                                                jobs.All(j => j.status == "finished") ? "finished" : jobs.First().status;
-                                // Completion: average of all jobs' completion percentage
-                                int totalJobs = jobs.Count;
-                                int finishedJobs = jobs.Count(j => j.status == "finished");
-                                int inProgressJobs = jobs.Count(j => j.status == "in-progress");
-                                double avgCompletion = 0;
-                                if (totalJobs > 0)
-                                {
-                                    avgCompletion = jobs.Select(j =>
-                                    {
-                                        if (j.status == "finished") return 100.0;
-                                        if (j.status == "in-progress") return 50.0;
-                                        return 0.0;
-                                    }).Average();
-                                }
-                                return new ClientViewModel
-                                {
-                                    Name = g.Key,
-                                    Status = status,
-                                    NumberOfAssets = totalAssets,
-                                    PercentageOfCompletion = avgCompletion.ToString("F0")
-                                };
-                            }).ToList();
-
-                            _allJobs = jobApiResponse.data.ToList();
+                                if (j.status == "finished") return 100.0;
+                                if (j.status == "in-progress") return 50.0;
+                                return 0.0;
+                            }).Average();
                         }
-                    }
 
-                    PopulateFilters();
-                    UpdateClientsList();
+                        return new ClientViewModel
+                        {
+                            Name = g.Key,
+                            Status = status,
+                            NumberOfAssets = totalAssets,
+                            PercentageOfCompletion = avgCompletion.ToString("F0")
+                        };
+                    }).ToList();
+
+                    _allJobs = jobApiResponse.data.ToList();
+
+                    SaveDataToCache(_allClients); // Save fetched data to cache
                 }
             }
-            catch (Exception ex)
+
+            PopulateFilters();
+            UpdateClientsList();
+        }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void SaveDataToCache(List<ClientViewModel> clients)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(clients);
+        Properties.Settings.Default.CachedClients = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save Clients to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void LoadDatafromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedClients;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
+        {
+            var cachedClients = JsonConvert.DeserializeObject<List<ClientViewModel>>(cachedData);
+            if (cachedClients != null)
             {
-                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                _allClients = cachedClients;
+                PopulateFilters();
+                UpdateClientsList();
             }
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached Clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
+
 
         private string CalculateCompletionPercentage(string status, int total, int finished, int inProgress)
         {
