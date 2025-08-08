@@ -69,7 +69,7 @@ namespace Front_essetrack.Views
 
                             foreach (var iter in apiResponse.data)
                             {
-                                DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.title });
+                                DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.title }); // Changed from district_title to title
                                 this.districtData.Add(iter);
                             }
 
@@ -84,25 +84,25 @@ namespace Front_essetrack.Views
             }
             else
             {
- // Liste des districts (à remplacer par vos données réelles)
-            var districts = new List<string>
-            {
-                "GP -",
-                "ABC",
-                "BHI District",
-                "GP - Resthaven/Kakwa"
-            };
-
-            foreach (var district in districts)
-            {
-                DistrictComboBox.Items.Add(new ComboBoxItem
+                //load from cache
+                string cachedAreasJson = Properties.Settings.Default.CachedAreas;
+                if (!string.IsNullOrEmpty(cachedAreasJson))
                 {
-                    Content = district,
-                    Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139))
-                });
+                    var cachedAreas = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedAreasJson);
+                    if (cachedAreas != null)
+                    {
+                        foreach (var iter in cachedAreas)
+                        {
+                            DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.Title }); // Changed from title to Title
+                            this.districtData.Add(new DistrictsApi  // Convert AreaViewModel to DistrictsApi
+                            {
+                                title = iter.Title
+                            });
+                        }
+                    }
+                }
             }
-            }
-           
+
         }
 
         private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -136,8 +136,6 @@ namespace Front_essetrack.Views
 
         private async void OnAddClick(object sender, RoutedEventArgs e)
         {
-            if (NetworkService.Instance.IsConnectedToInternet())
-            {
 
 
             var selectedItem = DistrictComboBox.SelectedItem as ComboBoxItem;
@@ -168,17 +166,73 @@ namespace Front_essetrack.Views
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now
             };
-            // Add area to the cache
+
+            if (NetworkService.Instance.IsConnectedToInternet())
+            {
                 await AddAreaToServerAsync(area.Title, area.DistrictId!);
 
                 //addAreaToDB(area);
                 area.DistrictId = district.id!;
                 AreaAdded?.Invoke(this, EventArgs.Empty);
                 Window.GetWindow(this)?.Close();
-             }
+            }
             else
             {
-                MessageBox.Show("You are offline. The area will be added to the local database.", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                //add to CachedAreasAdded to be added to the server when online
+                try
+                {
+                    var cachedAreasAdded = Properties.Settings.Default.CachedAreasAdded;
+                    var cachedAreasAddedList = new List<Area>();
+
+                    if (!string.IsNullOrEmpty(cachedAreasAdded))
+                    {
+                        cachedAreasAddedList = JsonConvert.DeserializeObject<List<Area>>(cachedAreasAdded) ?? new List<Area>();
+                    }
+
+                    cachedAreasAddedList.Add(area);
+                    string jsonDataAdded = JsonConvert.SerializeObject(cachedAreasAddedList);
+                    Properties.Settings.Default.CachedAreasAdded = jsonDataAdded;
+                    Properties.Settings.Default.Save();
+                    MessageBox.Show($"Area saved to pending cache successfully", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to save area to pending cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+
+                // Handle CachedAreas similarly
+                try
+                {
+                    var cachedAreas = Properties.Settings.Default.CachedAreas;
+                    var cachedAreasList = new List<AreaViewModel>(); // Change to AreaViewModel instead of Area
+
+                    if (!string.IsNullOrEmpty(cachedAreas))
+                    {
+                        cachedAreasList = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedAreas) ?? new List<AreaViewModel>();
+                    }
+
+                    // Convert Area to AreaViewModel before adding
+                    var areaViewModel = new AreaViewModel
+                    {
+                        Title = area.Title,
+                    };
+
+                    cachedAreasList.Add(areaViewModel);
+                    string jsonData = JsonConvert.SerializeObject(cachedAreasList);
+                    Properties.Settings.Default.CachedAreas = jsonData;
+                    Properties.Settings.Default.Save();
+                    MessageBox.Show($"Area saved to cache successfully", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to save area to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+
+                area.DistrictId = district.id!;
+                AreaAdded?.Invoke(this, EventArgs.Empty);
+                Window.GetWindow(this)?.Close();
+
+
             }
         }
 

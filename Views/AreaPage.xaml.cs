@@ -103,7 +103,7 @@ namespace Front_essetrack.Views
             try
             {
                 string jsonData = JsonConvert.SerializeObject(areas);
-                MessageBox.Show($"Areas saved to cache: {jsonData}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                // MessageBox.Show($"Areas saved to cache: {jsonData}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
                  Properties.Settings.Default.CachedAreas = jsonData;
                  Properties.Settings.Default.Save();
             }

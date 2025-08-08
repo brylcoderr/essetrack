@@ -51,6 +51,8 @@
         <Setting Name="CachedSurfaces" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-    
+     <Setting Name="CachedAreasAdded" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
   </Settings>
 </SettingsFile>
