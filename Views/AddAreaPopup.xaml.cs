@@ -40,69 +40,92 @@ namespace Front_essetrack.Views
 
         private async void LoadDistricts()
         {
+            try
+            {
             if (NetworkService.Instance.IsConnectedToInternet())
             {
                 string apiUrl = "https://app.essetrack.com/report/apis/index.php";
                 string token = Properties.Settings.Default.Token;
-                try
-                {
-                    using (HttpClient client = new HttpClient())
+                    try
                     {
-                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                        using (var form = new MultipartFormDataContent())
+                        using (HttpClient client = new HttpClient())
                         {
-                            form.Add(new StringContent("getAllDistricts"), "action");
+                            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-                            HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                            response.EnsureSuccessStatusCode();
-
-                            string json = await response.Content.ReadAsStringAsync();
-
-                            var apiResponse = JsonConvert.DeserializeObject<DistrictApiResponse>(json);
-
-                            if (apiResponse.data == null || !apiResponse.data.Any())
+                            using (var form = new MultipartFormDataContent())
                             {
-                                MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                                return;
-                            }
+                                form.Add(new StringContent("getAllDistricts"), "action");
 
-                            foreach (var iter in apiResponse.data)
-                            {
-                                DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.title }); // Changed from district_title to title
-                                this.districtData.Add(iter);
-                            }
+                                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                                response.EnsureSuccessStatusCode();
 
-                            //AreasGrid.ItemsSource = assetTypesApis;
+                                string json = await response.Content.ReadAsStringAsync();
+
+                                var apiResponse = JsonConvert.DeserializeObject<DistrictApiResponse>(json);
+
+                                if (apiResponse.data == null || !apiResponse.data.Any())
+                                {
+                                    MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    return;
+                                }
+
+                                foreach (var iter in apiResponse.data)
+                                {
+                                    DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.title });
+                                    this.districtData.Add(iter);
+                                }
+                            }
                         }
                     }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[LoadDistricts][Online] Exception: {ex}");
+                        MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
             }
             else
             {
-                //load from cache
-                string cachedAreasJson = Properties.Settings.Default.CachedAreas;
-                if (!string.IsNullOrEmpty(cachedAreasJson))
+                try
                 {
-                    var cachedAreas = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedAreasJson);
-                    if (cachedAreas != null)
+                // load from cache
+                string cachedDistrictsJson = Properties.Settings.Default.CachedAreas;
+                if (!string.IsNullOrEmpty(cachedDistrictsJson))
+                {
+                    var cachedDistricts = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedDistrictsJson);
+                    if (cachedDistricts != null)
                     {
-                        foreach (var iter in cachedAreas)
-                        {
-                            DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.Title }); // Changed from title to Title
-                            this.districtData.Add(new DistrictsApi  // Convert AreaViewModel to DistrictsApi
-                            {
-                                title = iter.Title
-                            });
-                        }
+                       // MessageBox.Show(JsonConvert.SerializeObject(cachedDistricts, Formatting.Indented), "Cached Districts (JSON)", MessageBoxButton.OK, MessageBoxImage.Information);
+                        foreach (var iter in cachedDistricts)
+                                {
+                                    try
+                                    {
+                                        DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.Title });
+                                        this.districtData.Add(new DistrictsApi
+                                        {
+                                            id = null, // Assuming id is not available in cached data
+                                            title = iter.Title
+                                        });
+                                    }
+                                    catch (Exception innerEx)
+                                    {
+                                        System.Diagnostics.Debug.WriteLine($"[LoadDistricts][Cache][Item] Exception: {innerEx}");
+                                    }
+                                }
                     }
                 }
+                }
+                catch (Exception ex)
+                {
+                System.Diagnostics.Debug.WriteLine($"[LoadDistricts][Offline] Exception: {ex}");
+                MessageBox.Show($"Failed to load cached Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
-
+            }
+            catch (Exception ex)
+            {
+            System.Diagnostics.Debug.WriteLine($"[LoadDistricts][General] Exception: {ex}");
+            MessageBox.Show($"Unexpected error in LoadDistricts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -148,6 +171,7 @@ namespace Front_essetrack.Views
             }
 
             string selectedDistrictName = selectedItem.Content.ToString()!;
+            //  MessageBox.Show(selectedDistrictName, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
             // Find the client in the list based on the selected name
             var district = this.districtData.FirstOrDefault(c => c.title == selectedDistrictName)!;
@@ -178,7 +202,7 @@ namespace Front_essetrack.Views
             }
             else
             {
-                //add to CachedAreasAdded to be added to the server when online
+                // Add to CachedAreasAdded for server sync later
                 try
                 {
                     var cachedAreasAdded = Properties.Settings.Default.CachedAreasAdded;
@@ -189,50 +213,47 @@ namespace Front_essetrack.Views
                         cachedAreasAddedList = JsonConvert.DeserializeObject<List<Area>>(cachedAreasAdded) ?? new List<Area>();
                     }
 
-                    cachedAreasAddedList.Add(area);
+                    // Keep the district information when adding new area
+                    cachedAreasAddedList.Add(new Area
+                    {
+                        DistrictId = district.id ?? -1, // Use -1 or another placeholder if id is null
+                        Title = areaName,
+                        CreatedAt = DateTime.Now,
+                        UpdatedAt = DateTime.Now
+                    });
+
                     string jsonDataAdded = JsonConvert.SerializeObject(cachedAreasAddedList);
                     Properties.Settings.Default.CachedAreasAdded = jsonDataAdded;
                     Properties.Settings.Default.Save();
                     MessageBox.Show($"Area saved to pending cache successfully", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to save area to pending cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
 
-                // Handle CachedAreas similarly
-                try
-                {
+                    // Update CachedAreas to include the new area with district information
                     var cachedAreas = Properties.Settings.Default.CachedAreas;
-                    var cachedAreasList = new List<AreaViewModel>(); // Change to AreaViewModel instead of Area
+                    var cachedAreasList = new List<AreaViewModel>();
 
                     if (!string.IsNullOrEmpty(cachedAreas))
                     {
                         cachedAreasList = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedAreas) ?? new List<AreaViewModel>();
                     }
 
-                    // Convert Area to AreaViewModel before adding
-                    var areaViewModel = new AreaViewModel
+                    cachedAreasList.Add(new AreaViewModel
                     {
-                        Title = area.Title,
-                    };
+                        Title = areaName,
+                        District = district.title, // Store the district title
+                        IsSelected = false
+                    });
 
-                    cachedAreasList.Add(areaViewModel);
                     string jsonData = JsonConvert.SerializeObject(cachedAreasList);
                     Properties.Settings.Default.CachedAreas = jsonData;
                     Properties.Settings.Default.Save();
-                    MessageBox.Show($"Area saved to cache successfully", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                    AreaAdded?.Invoke(this, EventArgs.Empty);
+                    Window.GetWindow(this)?.Close();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to save area to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"Failed to save area in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
-
-                area.DistrictId = district.id!;
-                AreaAdded?.Invoke(this, EventArgs.Empty);
-                Window.GetWindow(this)?.Close();
-
-
             }
         }
 
