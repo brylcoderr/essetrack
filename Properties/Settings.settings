@@ -44,11 +44,22 @@
     <Setting Name="CachedClients" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-        <Setting Name="CachedAssignedJobs" Type="System.String" Scope="User">
+    <Setting Name="CachedAssignedJobs" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-        </Setting>
-        <Setting Name="CachedSurfaces" Type="System.String" Scope="User">
+    <Setting Name="CachedSurfaces" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CachedNcrs" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CachedJobs" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CachedDistricts" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CachedAssetTypes" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
      <Setting Name="CachedAreasAdded" Type="System.String" Scope="User">

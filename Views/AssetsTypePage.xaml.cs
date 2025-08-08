@@ -15,6 +15,8 @@ using System.Net.Http.Headers;
 using System.Net.Http;
 using Front_essetrack.payload.modelView;
 using System.Threading.Tasks;
+using Front_essetrack.Services;
+using Front_essetrack.Properties;
 
 namespace Front_essetrack.Views
 {
@@ -46,10 +48,17 @@ namespace Front_essetrack.Views
             InitializeComponent();
             DataContext = this;
 
-            LoadAssetTypesAsync();
+            if (NetworkService.Instance.IsConnectedToInternet())
+            {
+                LoadData();
+            }
+            else
+            {
+                LoadDatafromCache();
+            }
         }
 
-        private async Task LoadAssetTypesAsync()
+        private async void LoadData()
         {
             string apiUrl = "https://app.essetrack.com/report/apis/index.php";
             string token = Properties.Settings.Default.Token;
@@ -73,6 +82,7 @@ namespace Front_essetrack.Views
                                 Id = a.id,
                                 AssetTypeName = a.title
                             }).ToList();
+                            SaveDataToCache(_allAssetTypes);
                         }
                     }
                     UpdateAssetTypesList();
@@ -81,6 +91,42 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to load asset types: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                LoadDatafromCache();
+            }
+        }
+
+        private void SaveDataToCache(List<AssetTypeViewModel> assetTypes)
+        {
+            try
+            {
+                string jsonData = JsonConvert.SerializeObject(assetTypes);
+                Properties.Settings.Default.CachedAssetTypes = jsonData;
+                Properties.Settings.Default.Save();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save asset types to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void LoadDatafromCache()
+        {
+            string cachedData = Properties.Settings.Default.CachedAssetTypes;
+            if (!string.IsNullOrEmpty(cachedData))
+            {
+                try
+                {
+                    var cachedAssetTypes = JsonConvert.DeserializeObject<List<AssetTypeViewModel>>(cachedData);
+                    if (cachedAssetTypes != null)
+                    {
+                        _allAssetTypes = cachedAssetTypes;
+                        UpdateAssetTypesList();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to load cached asset types: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
         }
 
@@ -165,8 +211,16 @@ namespace Front_essetrack.Views
         private void OnAddAssetTypeClick(object sender, RoutedEventArgs e)
         {
             var addAssetTypePopup = new AddAssetsTypePopup();
-            addAssetTypePopup.AssetTypeCreated += (s, ev) => {
-                LoadAssetTypesAsync();
+            addAssetTypePopup.AssetTypeCreated += (s, ev) =>
+            {
+                if (NetworkService.Instance.IsConnectedToInternet())
+                {
+                    LoadData();
+                }
+                else
+                {
+                    LoadDatafromCache();
+                }
             };
 
             var window = new Window

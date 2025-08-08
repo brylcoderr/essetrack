@@ -75,27 +75,27 @@ namespace Front_essetrack.Views
             set { _paginationNumbers = value; OnPropertyChanged(nameof(PaginationNumbers)); }
         }
 
-        public JobsPage()
-        {
-            InitializeComponent();
-            DataContext = this;
+       public JobsPage()
+{
+    InitializeComponent();
+    DataContext = this;
 
-            _allJobs = new ObservableCollection<AssignedJob>();
-            _displayedJobs = new ObservableCollection<AssignedJob>();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            Owners = new ObservableCollection<string>();
-            ClientJobNames = new ObservableCollection<string>();
-            Statuses = new ObservableCollection<string>();
+    _allJobs = new ObservableCollection<AssignedJob>();
+    _displayedJobs = new ObservableCollection<AssignedJob>();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
+    Owners = new ObservableCollection<string>();
+    ClientJobNames = new ObservableCollection<string>();
+    Statuses = new ObservableCollection<string>();
 
-            if (AppState.IsOnline)
-            {
-                LoadJobs();
-            }
-            else
-            {
-                LoadJobsOffline();
-            }
-        }
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadJobs();
+    }
+    else
+    {
+        LoadJobsFromCache();
+    }
+}
 
         private void PopulateFilters()
         {
@@ -144,52 +144,68 @@ namespace Front_essetrack.Views
         }
 
         private async void LoadJobs()
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            // This is the original LoadJobs logic, restored.
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
-            {
-                using (HttpClient client = new HttpClient())
-                {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-                    using (var form = new MultipartFormDataContent())
+            using (var form = new MultipartFormDataContent())
+            {
+                form.Add(new StringContent("getAllJobsbyCompanyID"), "action");
+                form.Add(new StringContent("19"), "id"); // Adjust ID if needed
+
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+
+                string json = await response.Content.ReadAsStringAsync();
+                var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
+
+                _jobApiList = jobApiResponse.data ?? new List<JobApi>();
+
+                _allJobs = new ObservableCollection<AssignedJob>(
+                    _jobApiList.Select(job => new AssignedJob
                     {
-                        form.Add(new StringContent("getAllJobsbyCompanyID"), "action");
-                        form.Add(new StringContent("19"), "id"); // Assuming 19 is a placeholder
+                        Company = job.company_title,
+                        Title = job.title,
+                        ETStatus = job.type,
+                        Status = job.status,
+                        Owner = job.owner_name,
+                        Assets = job.divided_jobs?.Sum(dj => dj.assets?.Count ?? 0) ?? 0,
+                        AssignedJobs = job.divided_jobs?.Count ?? 0
+                    })
+                );
 
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-                        var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
-                        
-                        _jobApiList = jobApiResponse.data ?? new List<JobApi>();
-
-                        _allJobs = new ObservableCollection<AssignedJob>(
-                            _jobApiList.Select(job => new AssignedJob
-                            {
-                                Company = job.company_title,
-                                Title = job.title,
-                                ETStatus = job.type,
-                                Status = job.status,
-                                Owner = job.owner_name,
-                                Assets = job.divided_jobs?.Sum(dj => dj.assets?.Count ?? 0) ?? 0,
-                                AssignedJobs = job.divided_jobs?.Count ?? 0
-                            })
-                        );
-                        
-                        PopulateFilters();
-                        UpdateJobsList();
-                    }
-                }
+                SaveJobsToCache(_allJobs);
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Failed to load jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+
+            PopulateFilters();
+            UpdateJobsList();
         }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void SaveJobsToCache(ObservableCollection<AssignedJob> jobs)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(jobs);
+        Properties.Settings.Default.CachedJobs = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save jobs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
 
         private void UpdateJobsList()
         {
@@ -212,13 +228,27 @@ namespace Front_essetrack.Views
             UpdatePagination(filteredJobs.Count());
         }
 
-        private void LoadJobsOffline()
+       private void LoadJobsFromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedJobs;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
         {
-            var jobsJson = LocalCacheService.Instance.GetAllEntities("Jobs");
-            _allJobsOffline = jobsJson.Select(j => JsonConvert.DeserializeObject<AssignedJob>(j)).ToList();
-            PopulateFilters();
-            UpdateJobsListOffline();
+            var cachedJobs = JsonConvert.DeserializeObject<ObservableCollection<AssignedJob>>(cachedData);
+            if (cachedJobs != null)
+            {
+                _allJobs = cachedJobs;
+                PopulateFilters();
+                UpdateJobsList();
+            }
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
         
         private void UpdateJobsListOffline()
         {

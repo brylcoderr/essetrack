@@ -186,6 +186,38 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedSurfaces"];
             set => this["CachedSurfaces"] = value;
         }
+         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedNcrs
+        {
+            get => (string)this["CachedNcrs"];
+            set => this["CachedNcrs"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedJobs
+        {
+            get => (string)this["CachedJobs"];
+            set => this["CachedJobs"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedDistricts
+        {
+            get => (string)this["CachedDistricts"];
+            set => this["CachedDistricts"] = value;
+        }
+         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedAssetTypes {
+            get => (string)this["CachedAssetTypes"];
+            set => this["CachedAssetTypes"] = value;
+        }
+
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
