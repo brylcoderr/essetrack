@@ -11,6 +11,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Windows;
 using System.Windows.Controls;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -37,55 +38,102 @@ namespace Front_essetrack.Views
         private bool _isAllSelected;
         public bool IsAllSelected { get => _isAllSelected; set { _isAllSelected = value; SelectAll(value); } }
 
-        public DistrictsPage()
+       public DistrictsPage()
+{
+    _allDistricts = new List<DistrictViewModel>();
+    DisplayedDistricts = new ObservableCollection<DistrictViewModel>();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
+    ClientNames = new ObservableCollection<string>();
+
+    InitializeComponent();
+    DataContext = this;
+
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadData();
+    }
+    else
+    {
+        LoadDataFromCache();
+    }
+}
+
+private async void LoadData()
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            _allDistricts = new List<DistrictViewModel>();
-            DisplayedDistricts = new ObservableCollection<DistrictViewModel>();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            ClientNames = new ObservableCollection<string>();
-
-            InitializeComponent();
-            DataContext = this;
-
-            LoadData();
-        }
-
-        private async void LoadData()
-        {
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using (var form = new MultipartFormDataContent())
             {
-                using (HttpClient client = new HttpClient())
+                form.Add(new StringContent("getAllDistricts"), "action");
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+                string json = await response.Content.ReadAsStringAsync();
+                var apiResponse = JsonConvert.DeserializeObject<DistrictApiResponse>(json);
+
+                if (apiResponse?.data != null)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    using (var form = new MultipartFormDataContent())
+                    _allDistricts = apiResponse.data.Select(d => new DistrictViewModel
                     {
-                        form.Add(new StringContent("getAllDistricts"), "action");
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-                        string json = await response.Content.ReadAsStringAsync();
-                        var apiResponse = JsonConvert.DeserializeObject<DistrictApiResponse>(json);
+                        DistrictName = d.title,
+                        ClientName = d.owner_company?.name
+                    }).ToList();
 
-                        if (apiResponse?.data != null)
-                        {
-                            _allDistricts = apiResponse.data.Select(d => new DistrictViewModel
-                            {
-                                DistrictName = d.title,
-                                ClientName = d.owner_company?.name
-                            }).ToList();
-                        }
-                    }
-
-                    PopulateFilters();
-                    UpdateDistrictsList();
+                    SaveDataToCache(_allDistricts);
                 }
             }
-            catch (Exception ex)
+
+            PopulateFilters();
+            UpdateDistrictsList();
+        }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void SaveDataToCache(List<DistrictViewModel> districts)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(districts);
+        Properties.Settings.Default.CachedDistricts = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save districts to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void LoadDataFromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedDistricts;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
+        {
+            var cachedDistricts = JsonConvert.DeserializeObject<List<DistrictViewModel>>(cachedData);
+            if (cachedDistricts != null)
             {
-                MessageBox.Show($"Failed to load districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                _allDistricts = cachedDistricts;
+                PopulateFilters();
+                UpdateDistrictsList();
             }
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
+
 
         private void PopulateFilters()
         {

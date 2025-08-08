@@ -14,6 +14,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Collections.ObjectModel;
 using System.Net.Http.Headers;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -127,18 +128,26 @@ namespace Front_essetrack.Views
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        public NcrPage()
-        {
-            InitializeComponent();
-            NcrViewModel = new NcrViewModel();
-            PaginationNumbers = new ObservableCollection<PaginationNumber>();
-            DataContext = this;
-            LoadNcrs(1, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
-        }
+       public NcrPage()
+{
+    InitializeComponent();
+    NcrViewModel = new NcrViewModel();
+    PaginationNumbers = new ObservableCollection<PaginationNumber>();
+    DataContext = this;
 
-        private async void LoadNcrs(int page, string search = "", string status = "all")
-        {
-            IsLoading = true;
+    if (NetworkService.Instance.IsConnectedToInternet())
+    {
+        LoadNcrs(1, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
+    }
+    else
+    {
+        LoadNcrsFromCache();
+    }
+}
+
+private async void LoadNcrs(int page, string search = "", string status = "all")
+{
+    IsLoading = true;
             /*try
             {
                 using (var client = new HttpClient())
@@ -160,76 +169,113 @@ namespace Front_essetrack.Views
             {
                 IsLoading = false;
             }*/
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+
+    try
+    {
+        using (HttpClient client = new HttpClient())
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using (var form = new MultipartFormDataContent())
             {
-                using (HttpClient client = new HttpClient())
+                form.Add(new StringContent("getNCRs"), "action");
+
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+
+                string json = await response.Content.ReadAsStringAsync();
+
+                if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                    using (var form = new MultipartFormDataContent())
-                    {
-                        form.Add(new StringContent("getNCRs"), "action");
-
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        // Correction: si la réponse est "No Data Found", on retourne une liste vide sans erreur
-                        if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
-                        {
-                            allNcrs = new List<NcrViewXML>();
-                            RefreshGrid();
-                            return;
-                        }
-
-                        NcrApiResponse apiResponse = null;
-                        try
-                        {
-                            apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
-                        }
-                        catch (JsonException)
-                        {
-                            allNcrs = new List<NcrViewXML>();
-                            RefreshGrid();
-                            return;
-                        }
-                        if (apiResponse.data == null || !apiResponse.data.Any())
-                        {
-                            allNcrs = new List<NcrViewXML>();
-                            RefreshGrid();
-                            return;
-                        }
-                        
-                        allNcrs = new List<NcrViewXML>();
-
-                        foreach (var iter in apiResponse.data)
-                        {
-
-                            var viewModel = new NcrViewXML
-                            {
-                                company_asset_id = iter.company_asset_id,
-                                title = iter.title,
-                                creation_date = iter.creation_date,
-                                note = iter.note,
-                                image = iter.image,
-                                status = iter.status
-                            };
-
-                            allNcrs.Add(viewModel);
-
-                        }
-                        RefreshGrid();
-                    }
+                    allNcrs = new List<NcrViewXML>();
+                    RefreshGrid();
+                    return;
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Failed to load NCR: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+
+                NcrApiResponse apiResponse = null;
+                try
+                {
+                    apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
+                }
+                catch (JsonException)
+                {
+                    allNcrs = new List<NcrViewXML>();
+                    RefreshGrid();
+                    return;
+                }
+
+                if (apiResponse?.data == null || !apiResponse.data.Any())
+                {
+                    allNcrs = new List<NcrViewXML>();
+                    RefreshGrid();
+                    return;
+                }
+
+                allNcrs = apiResponse.data.Select(iter => new NcrViewXML
+                {
+                    company_asset_id = iter.company_asset_id,
+                    title = iter.title,
+                    creation_date = iter.creation_date,
+                    note = iter.note,
+                    image = iter.image,
+                    status = iter.status
+                }).ToList();
+
+                // Save to cache
+                SaveNcrsToCache(allNcrs);
+
+                RefreshGrid();
             }
         }
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to load NCR: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+    finally
+    {
+        IsLoading = false;
+    }
+}
+
+private void SaveNcrsToCache(List<NcrViewXML> ncrs)
+{
+    try
+    {
+        string jsonData = JsonConvert.SerializeObject(ncrs);
+        Properties.Settings.Default.CachedNcrs = jsonData;
+        Properties.Settings.Default.Save();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Failed to save NCRs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+private void LoadNcrsFromCache()
+{
+    string cachedData = Properties.Settings.Default.CachedNcrs;
+    if (!string.IsNullOrEmpty(cachedData))
+    {
+        try
+        {
+            var cachedNcrs = JsonConvert.DeserializeObject<List<NcrViewXML>>(cachedData);
+            if (cachedNcrs != null)
+            {
+                allNcrs = cachedNcrs;
+                RefreshGrid();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load cached NCRs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}
+
 
         private void RefreshGrid()
         {
