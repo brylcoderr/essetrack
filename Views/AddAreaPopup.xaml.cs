@@ -88,10 +88,10 @@ namespace Front_essetrack.Views
                 try
                 {
                 // load from cache
-                string cachedDistrictsJson = Properties.Settings.Default.CachedAreas;
+                string cachedDistrictsJson = Properties.Settings.Default.CachedDistricts;
                 if (!string.IsNullOrEmpty(cachedDistrictsJson))
                 {
-                    var cachedDistricts = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedDistrictsJson);
+                    var cachedDistricts = JsonConvert.DeserializeObject<List<District>>(cachedDistrictsJson);
                     if (cachedDistricts != null)
                     {
                        // MessageBox.Show(JsonConvert.SerializeObject(cachedDistricts, Formatting.Indented), "Cached Districts (JSON)", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -99,11 +99,11 @@ namespace Front_essetrack.Views
                                 {
                                     try
                                     {
-                                        DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.Title });
+                                        DistrictComboBox.Items.Add(new ComboBoxItem { Content = iter.DistrictName });
                                         this.districtData.Add(new DistrictsApi
                                         {
                                             id = null, // Assuming id is not available in cached data
-                                            title = iter.Title
+                                            title = iter.DistrictName
                                         });
                                     }
                                     catch (Exception innerEx)
