@@ -49,20 +49,22 @@ namespace Front_essetrack.Views
             DataContext = this;
 
             
-            if (NetworkService.Instance.IsConnectedToInternet())
-            {
+            // if (NetworkService.Instance.IsConnectedToInternet())
+            // {
                    LoadData();
-            }
-            else
-            {
-                LoadDatafromCache();
+            // }
+            // else
+            // {
+            //     LoadDatafromCache();
                 
-            }
+            // }
             
         }
 
         private async void LoadData()
         {
+            if (NetworkService.Instance.IsConnectedToInternet())
+            {
             string apiUrl = "https://app.essetrack.com/report/apis/index.php";
             string token = Properties.Settings.Default.Token;
             try
@@ -96,6 +98,12 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+             }
+            else
+            {
+                LoadDatafromCache();
+                
             }
         }
         private void SaveDataToCache(List<AreaViewModel> areas)
