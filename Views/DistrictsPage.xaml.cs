@@ -48,53 +48,60 @@ namespace Front_essetrack.Views
     InitializeComponent();
     DataContext = this;
 
-    if (NetworkService.Instance.IsConnectedToInternet())
-    {
+    // if (NetworkService.Instance.IsConnectedToInternet())
+    // {
         LoadData();
-    }
-    else
-    {
-        LoadDataFromCache();
-    }
+    // }
+    // else
+    // {
+    //     LoadDataFromCache();
+    // }
 }
 
 private async void LoadData()
 {
-    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-    string token = Properties.Settings.Default.Token;
-
-    try
-    {
-        using (HttpClient client = new HttpClient())
-        {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            using (var form = new MultipartFormDataContent())
+            if (NetworkService.Instance.IsConnectedToInternet())
             {
-                form.Add(new StringContent("getAllDistricts"), "action");
-                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                response.EnsureSuccessStatusCode();
-                string json = await response.Content.ReadAsStringAsync();
-                var apiResponse = JsonConvert.DeserializeObject<DistrictApiResponse>(json);
+                string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+                string token = Properties.Settings.Default.Token;
 
-                if (apiResponse?.data != null)
+                try
                 {
-                    _allDistricts = apiResponse.data.Select(d => new DistrictViewModel
+                    using (HttpClient client = new HttpClient())
                     {
-                        DistrictName = d.title,
-                        ClientName = d.owner_company?.name
-                    }).ToList();
+                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                        using (var form = new MultipartFormDataContent())
+                        {
+                            form.Add(new StringContent("getAllDistricts"), "action");
+                            HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                            response.EnsureSuccessStatusCode();
+                            string json = await response.Content.ReadAsStringAsync();
+                            var apiResponse = JsonConvert.DeserializeObject<DistrictApiResponse>(json);
 
-                    SaveDataToCache(_allDistricts);
+                            if (apiResponse?.data != null)
+                            {
+                                _allDistricts = apiResponse.data.Select(d => new DistrictViewModel
+                                {
+                                    DistrictName = d.title,
+                                    ClientName = d.owner_company?.name
+                                }).ToList();
+
+                                SaveDataToCache(_allDistricts);
+                            }
+                        }
+
+                        PopulateFilters();
+                        UpdateDistrictsList();
+                    }
                 }
-            }
-
-            PopulateFilters();
-            UpdateDistrictsList();
-        }
-    }
-    catch (Exception ex)
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to load districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+     }
+    else
     {
-        MessageBox.Show($"Failed to load districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        LoadDataFromCache();
     }
 }
 

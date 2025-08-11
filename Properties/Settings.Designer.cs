@@ -9,124 +9,154 @@
 //------------------------------------------------------------------------------
 
 namespace Front_essetrack.Properties {
-    
-    
+
+
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.VisualStudio.Editors.SettingsDesigner.SettingsSingleFileGenerator", "17.9.0.0")]
-    internal sealed partial class Settings : global::System.Configuration.ApplicationSettingsBase {
-        
+    internal sealed partial class Settings : global::System.Configuration.ApplicationSettingsBase
+    {
+
         private static Settings defaultInstance = ((Settings)(global::System.Configuration.ApplicationSettingsBase.Synchronized(new Settings())));
-        
-        public static Settings Default {
-            get {
+
+        public static Settings Default
+        {
+            get
+            {
                 return defaultInstance;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
-        public bool IsOnline {
-            get {
+        public bool IsOnline
+        {
+            get
+            {
                 return ((bool)(this["IsOnline"]));
             }
-            set {
+            set
+            {
                 this["IsOnline"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
-        public bool IsDarkMode {
-            get {
+        public bool IsDarkMode
+        {
+            get
+            {
                 return ((bool)(this["IsDarkMode"]));
             }
-            set {
+            set
+            {
                 this["IsDarkMode"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string Token {
-            get {
+        public string Token
+        {
+            get
+            {
                 return ((string)(this["Token"]));
             }
-            set {
+            set
+            {
                 this["Token"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string FirstName {
-            get {
+        public string FirstName
+        {
+            get
+            {
                 return ((string)(this["FirstName"]));
             }
-            set {
+            set
+            {
                 this["FirstName"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string LastName {
-            get {
+        public string LastName
+        {
+            get
+            {
                 return ((string)(this["LastName"]));
             }
-            set {
+            set
+            {
                 this["LastName"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string Email {
-            get {
+        public string Email
+        {
+            get
+            {
                 return ((string)(this["Email"]));
             }
-            set {
+            set
+            {
                 this["Email"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string Title {
-            get {
+        public string Title
+        {
+            get
+            {
                 return ((string)(this["Title"]));
             }
-            set {
+            set
+            {
                 this["Title"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string Role {
-            get {
+        public string Role
+        {
+            get
+            {
                 return ((string)(this["Role"]));
             }
-            set {
+            set
+            {
                 this["Role"] = value;
             }
         }
-        
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string UserToken {
-            get {
+        public string UserToken
+        {
+            get
+            {
                 return ((string)(this["UserToken"]));
             }
-            set {
+            set
+            {
                 this["UserToken"] = value;
             }
         }
@@ -162,7 +192,7 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedAssets"];
             set => this["CachedAssets"] = value;
         }
-         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
         public string CachedClients
@@ -170,7 +200,7 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedClients"];
             set => this["CachedClients"] = value;
         }
-         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
         public string CachedAssignedJobs
@@ -178,7 +208,7 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedAssignedJobs"];
             set => this["CachedAssignedJobs"] = value;
         }
-         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
         public string CachedSurfaces
@@ -186,7 +216,7 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedSurfaces"];
             set => this["CachedSurfaces"] = value;
         }
-         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
         public string CachedNcrs
@@ -210,10 +240,11 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedDistricts"];
             set => this["CachedDistricts"] = value;
         }
-         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
-        public string CachedAssetTypes {
+        public string CachedAssetTypes
+        {
             get => (string)this["CachedAssetTypes"];
             set => this["CachedAssetTypes"] = value;
         }
@@ -226,6 +257,30 @@ namespace Front_essetrack.Properties {
         {
             get => (string)this["CachedAreasAdded"];
             set => this["CachedAreasAdded"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedAssetsAdded
+        {
+            get => (string)this["CachedAssetsAdded"];
+            set => this["CachedAssetsAdded"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedDistrictsAdded
+        {
+            get => (string)this["CachedDistrictsAdded"];
+            set => this["CachedDistrictsAdded"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedSurfacesAdded
+        {
+            get => (string)this["CachedSurfacesAdded"];
+            set => this["CachedSurfacesAdded"] = value;
         }
     }   
 }

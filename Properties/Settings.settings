@@ -62,8 +62,16 @@
     <Setting Name="CachedAssetTypes" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
-     <Setting Name="CachedAreasAdded" Type="System.String" Scope="User">
+    <Setting Name="CachedAreasAdded" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
+    <Setting Name="CachedAssetsAdded" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CachedDistrictsAdded" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="CachedSurfacesAdded" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
   </Settings>
 </SettingsFile>

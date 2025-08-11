@@ -13,7 +13,7 @@ using System.Collections.ObjectModel;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using Front_essetrack.payload.api;
-
+using Front_essetrack.Services;
 namespace Front_essetrack.Views
 {
     /// <summary>
@@ -23,7 +23,7 @@ namespace Front_essetrack.Views
     {
         private readonly AppDbContext _dbContext;
         public event EventHandler<District> DistrictAdded;
-        public  List<ClientApi> clientsData = new List<ClientApi>();
+        public List<ClientApi> clientsData = new List<ClientApi>();
         public AddDistrictPopup()
         {
             InitializeComponent();
@@ -52,47 +52,74 @@ namespace Front_essetrack.Views
              {
                  MessageBox.Show($"Error loading clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
              }*/
-
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+            if (NetworkService.Instance.IsConnectedToInternet()) // 
             {
-                using (HttpClient client = new HttpClient())
+
+                string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+                string token = Properties.Settings.Default.Token;
+                try
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                    using (var form = new MultipartFormDataContent())
+                    using (HttpClient client = new HttpClient())
                     {
-                        form.Add(new StringContent("getAllClientsbyCompanyID"), "action");
+                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        var apiResponse = JsonConvert.DeserializeObject<ClientResponseApi>(json);
-
-                        if (apiResponse.data == null || !apiResponse.data.Any())
+                        using (var form = new MultipartFormDataContent())
                         {
-                            MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                            return;
-                        }
-                        /*MessageBox.Show($"{jobApiResponse.data[0].type}","Info",MessageBoxButton.OK);*/
-                        ObservableCollection<AreaViewModel> assetTypesApis = new ObservableCollection<AreaViewModel>();
+                            form.Add(new StringContent("getAllClientsbyCompanyID"), "action");
 
-                        foreach (var iter in apiResponse.data)
-                        {
-                            ClientComboBox.Items.Add(new ComboBoxItem { Content = iter.name });
-                            this.clientsData.Add(iter);
+                            HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                            response.EnsureSuccessStatusCode();
+
+                            string json = await response.Content.ReadAsStringAsync();
+
+                            var apiResponse = JsonConvert.DeserializeObject<ClientResponseApi>(json);
+
+                            if (apiResponse.data == null || !apiResponse.data.Any())
+                            {
+                                MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                return;
+                            }
+                            /*MessageBox.Show($"{jobApiResponse.data[0].type}","Info",MessageBoxButton.OK);*/
+                            ObservableCollection<AreaViewModel> assetTypesApis = new ObservableCollection<AreaViewModel>();
+
+                            foreach (var iter in apiResponse.data)
+                            {
+                                ClientComboBox.Items.Add(new ComboBoxItem { Content = iter.name });
+                                this.clientsData.Add(iter);
+                            }
+
+                            //AreasGrid.ItemsSource = assetTypesApis;
                         }
-                        
-                        //AreasGrid.ItemsSource = assetTypesApis;
                     }
                 }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                // Load clients from cache
+                string cachedClientsJson = Properties.Settings.Default.CachedClients;
+                if (!string.IsNullOrEmpty(cachedClientsJson))
+                {
+                    try
+                    {
+                        var cachedClients = JsonConvert.DeserializeObject<List<ClientApi>>(cachedClientsJson);
+                        if (cachedClients != null)
+                        {
+                            foreach (var client in cachedClients)
+                            {
+                                ClientComboBox.Items.Add(new ComboBoxItem { Content = client.name });
+                                this.clientsData.Add(client);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Error loading cached clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
             }
 
 
@@ -105,33 +132,101 @@ namespace Front_essetrack.Views
 
             if (selectedItem == null || string.IsNullOrWhiteSpace(districtName))
             {
-                MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+            MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
             }
 
             string selectedClientName = selectedItem.Content.ToString()!;
 
             // Find the client in the list based on the selected name
-            var client = this.clientsData.FirstOrDefault(c => c.name == selectedClientName)!;
+            var client = this.clientsData.FirstOrDefault(c => c.name == selectedClientName);
 
             if (client == null)
             {
-                MessageBox.Show("Selected client not found in the loaded client list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
+            MessageBox.Show("Selected client not found in the loaded client list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
             }
 
             // Create new district
             var district = new District
             {
-                clientId = client.id!,
-                DistrictName = districtName,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
+            clientId = client.id!,
+            DistrictName = districtName,
+            CreatedAt = DateTime.Now,
+            UpdatedAt = DateTime.Now
             };
+
+            if (NetworkService.Instance.IsConnectedToInternet())
+            {
             await AddDistrictToServerAsync(district.DistrictName, district.clientId!);
-            // Raise event and close the popup
             DistrictAdded?.Invoke(this, district);
             Window.GetWindow(this)?.Close();
+            }
+            else
+            {
+            try
+            {
+                // Debug: Show current cached districts before adding
+                var currentCachedDistricts = Properties.Settings.Default.CachedDistricts ?? "[]";
+                var currentList = JsonConvert.DeserializeObject<List<DistrictViewModel>>(currentCachedDistricts) ?? new List<DistrictViewModel>();
+                MessageBox.Show($"Current cached districts:\n{JsonConvert.SerializeObject(currentList, Formatting.Indented)}", 
+                    "Debug - Before Add", MessageBoxButton.OK, MessageBoxImage.Information);
+                
+                // Add to CachedDistrictsAdded (pending districts to sync)
+                var cachedDistrictsAddedJson = Properties.Settings.Default.CachedDistrictsAdded ?? "[]";
+                var cachedDistrictsAddedList = JsonConvert.DeserializeObject<List<DistrictViewModel>>(cachedDistrictsAddedJson) 
+                    ?? new List<DistrictViewModel>();
+
+                var newDistrict = new DistrictViewModel
+                {
+                    DistrictName = districtName,
+                    ClientName = client.name,
+                    IsSelected = false,
+                };
+
+                // Check for duplicates in pending districts
+                if (!cachedDistrictsAddedList.Any(d => d.DistrictName.Equals(newDistrict.DistrictName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    cachedDistrictsAddedList.Add(newDistrict);
+                    string jsonDataAdded = JsonConvert.SerializeObject(cachedDistrictsAddedList, Formatting.Indented);
+                    Properties.Settings.Default.CachedDistrictsAdded = jsonDataAdded;
+                    Properties.Settings.Default.Save();
+                    
+                    MessageBox.Show($"District added to pending cache:\n{JsonConvert.SerializeObject(newDistrict, Formatting.Indented)}", 
+                        "Debug - Pending Cache", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+
+                // Update CachedDistricts (all cached districts)
+                var cachedDistrictsJson = Properties.Settings.Default.CachedDistricts ?? "[]";
+                var cachedDistrictsList = JsonConvert.DeserializeObject<List<DistrictViewModel>>(cachedDistrictsJson) 
+                    ?? new List<DistrictViewModel>();
+
+                // Check for duplicates in main cache
+                if (!cachedDistrictsList.Any(d => d.DistrictName.Equals(districtName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    cachedDistrictsList.Add(newDistrict);
+                    var updatedCache = JsonConvert.SerializeObject(cachedDistrictsList, Formatting.Indented);
+                    Properties.Settings.Default.CachedDistricts = updatedCache;
+                    Properties.Settings.Default.Save();
+
+                    MessageBox.Show($"District added to main cache:\n{updatedCache}", 
+                        "Debug - After Add", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    MessageBox.Show("District already exists in cache!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                DistrictAdded?.Invoke(this, district);
+                Window.GetWindow(this)?.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save district in offline mode:\n{ex.Message}", 
+                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            }
         }
 
         private void OnCancelClick(object sender, RoutedEventArgs e)

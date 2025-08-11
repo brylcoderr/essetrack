@@ -11,7 +11,7 @@ using System.Collections.ObjectModel;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using Front_essetrack.payload;
-
+using Front_essetrack.Services;
 namespace Front_essetrack.Views
 {
     public partial class AddSurfacePopup : UserControl
@@ -34,46 +34,84 @@ namespace Front_essetrack.Views
             AreaComboBox.Items.Add(new ComboBoxItem { Content = "Area-02" });
             AreaComboBox.Items.Add(new ComboBoxItem { Content = "Area-03" });
             // ... ajoutez d'autres areas si nécessaire*/
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-            try
+            if (NetworkService.Instance.IsConnectedToInternet()) // 
             {
-                using (HttpClient client = new HttpClient())
+                string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+                string token = Properties.Settings.Default.Token;
+                try
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                    using (var form = new MultipartFormDataContent())
+                    using (HttpClient client = new HttpClient())
                     {
-                        form.Add(new StringContent("getAllAreas"), "action");
+                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        var apiResponse = JsonConvert.DeserializeObject<AreaApiResponse>(json);
-
-                        if (apiResponse.data == null || !apiResponse.data.Any())
+                        using (var form = new MultipartFormDataContent())
                         {
-                            MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                            return;
-                        }
-                        /*MessageBox.Show($"{jobApiResponse.data[0].type}","Info",MessageBoxButton.OK);*/
-                        ObservableCollection<AreaViewModel> assetTypesApis = new ObservableCollection<AreaViewModel>();
+                            form.Add(new StringContent("getAllAreas"), "action");
 
-                        foreach (var iter in apiResponse.data)
-                        {
-                            AreaComboBox.Items.Add(new ComboBoxItem { Content = iter.area_title });
-                            this.areaData.Add(iter);
-                        }
+                            HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                            response.EnsureSuccessStatusCode();
 
-                        //AreasGrid.ItemsSource = assetTypesApis;
+                            string json = await response.Content.ReadAsStringAsync();
+
+                            var apiResponse = JsonConvert.DeserializeObject<AreaApiResponse>(json);
+
+                            if (apiResponse.data == null || !apiResponse.data.Any())
+                            {
+                                MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                return;
+                            }
+                            /*MessageBox.Show($"{jobApiResponse.data[0].type}","Info",MessageBoxButton.OK);*/
+                            ObservableCollection<AreaViewModel> assetTypesApis = new ObservableCollection<AreaViewModel>();
+
+                            foreach (var iter in apiResponse.data)
+                            {
+                                AreaComboBox.Items.Add(new ComboBoxItem { Content = iter.area_title });
+                                this.areaData.Add(iter);
+                            }
+
+                            //AreasGrid.ItemsSource = assetTypesApis;
+                        }
                     }
                 }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                //load data from cache CachedSurfaces
+                string cachedData = Properties.Settings.Default.CachedAreas;
+                if (!string.IsNullOrEmpty(cachedData))
+                {
+                    try
+                    {
+                        var cachedAreas = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedData);
+                        if (cachedAreas != null && cachedAreas.Any())
+                        {
+                            foreach (var area in cachedAreas)
+                            {
+                                AreaComboBox.Items.Add(new ComboBoxItem { Content = area.Title });
+                               
+                            }
+                        }
+                        else
+                        {
+                            MessageBox.Show("No cached Areas found.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                    }
+                    catch (JsonException jsonEx)
+                    {
+                        MessageBox.Show($"Error parsing cached Areas: {jsonEx.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("No cached Areas available.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                
+
+                
             }
         }   
 
@@ -124,58 +162,98 @@ namespace Front_essetrack.Views
 
         private async void OnAddClick(object sender, RoutedEventArgs e)
         {
-            /* if (AreaComboBox.SelectedIndex <= 0)
-             {
-                 MessageBox.Show("Please select an Area", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                 return;
-             }
-
-             if (string.IsNullOrWhiteSpace(TitleTextBox.Text))
-             {
-                 MessageBox.Show("Please enter a Title", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                 return;
-             }
-
-             var selectedArea = ((ComboBoxItem)AreaComboBox.SelectedItem).Content.ToString();
-             var title = TitleTextBox.Text;*/
-
             var selectedItem = AreaComboBox.SelectedItem as ComboBoxItem;
             var surfaceName = TitleTextBox.Text.Trim();
 
             if (selectedItem == null || string.IsNullOrWhiteSpace(surfaceName))
             {
-                MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+            MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
             }
 
-            string selectedClientName = selectedItem.Content.ToString()!;
+            string selectedAreaName = selectedItem.Content.ToString()!;
 
-            // Find the client in the list based on the selected name
-            var area = this.areaData.FirstOrDefault(c => c.area_title == selectedClientName)!;
+            // Find the area in the list based on the selected name
+            var area = this.areaData.FirstOrDefault(a => a.area_title == selectedAreaName);
 
             if (area == null)
             {
-                MessageBox.Show("Selected client not found in the loaded client list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
+            MessageBox.Show("Selected area not found in the loaded area list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
             }
 
-            // Create new district
+            // Create new surface
             var surface = new Surface
             {
-                AreaId = area.area_id!,
-                SurfaceName = surfaceName,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
+            AreaId = area.area_id!,
+            SurfaceName = surfaceName,
+            CreatedAt = DateTime.Now,
+            UpdatedAt = DateTime.Now
             };
 
+            if (NetworkService.Instance.IsConnectedToInternet())
+            {
             await AddSurfaceToServerAsync(surface.SurfaceName, surface.AreaId!);
-
             SurfaceCreated?.Invoke(this, surface);
-
-            // Réinitialiser les champs
-            AreaComboBox.SelectedIndex = 0;
-            TitleTextBox.Text = string.Empty;
             Window.GetWindow(this)?.Close();
+            }
+            else
+            {
+            try
+            {
+                // Load current cached surfaces
+                var currentCachedSurfaces = Properties.Settings.Default.CachedSurfaces ?? "[]";
+                var currentList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(currentCachedSurfaces) ?? new List<SurfaceViewModel>();
+
+                // Add to CachedSurfacesAdded (pending surfaces to sync)
+                var cachedSurfacesAddedJson = Properties.Settings.Default.CachedSurfacesAdded ?? "[]";
+                var cachedSurfacesAddedList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfacesAddedJson)
+                ?? new List<SurfaceViewModel>();
+
+                var newSurface = new SurfaceViewModel
+                {
+                SurfaceName = surfaceName,
+                AreaName = area.area_title,
+                IsSelected = false,
+                };
+
+                // Check for duplicates in pending surfaces
+                if (!cachedSurfacesAddedList.Any(s => s.SurfaceName.Equals(newSurface.SurfaceName, StringComparison.OrdinalIgnoreCase)))
+                {
+                cachedSurfacesAddedList.Add(newSurface);
+                string jsonDataAdded = JsonConvert.SerializeObject(cachedSurfacesAddedList, Formatting.Indented);
+                Properties.Settings.Default.CachedSurfacesAdded = jsonDataAdded;
+                Properties.Settings.Default.Save();
+                }
+
+                // Update CachedSurfaces (all cached surfaces)
+                var cachedSurfacesJson = Properties.Settings.Default.CachedSurfaces ?? "[]";
+                var cachedSurfacesList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfacesJson)
+                ?? new List<SurfaceViewModel>();
+
+                // Check for duplicates in main cache
+                if (!cachedSurfacesList.Any(s => s.SurfaceName.Equals(surfaceName, StringComparison.OrdinalIgnoreCase)))
+                {
+                cachedSurfacesList.Add(newSurface);
+                var updatedCache = JsonConvert.SerializeObject(cachedSurfacesList, Formatting.Indented);
+                Properties.Settings.Default.CachedSurfaces = updatedCache;
+                Properties.Settings.Default.Save();
+                }
+                else
+                {
+                MessageBox.Show("Surface already exists in cache!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+                }
+
+                SurfaceCreated?.Invoke(this, surface);
+                Window.GetWindow(this)?.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save surface in offline mode:\n{ex.Message}",
+                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            }
         }
         private async Task AddSurfaceToServerAsync(string title, int? area_id)
         {
