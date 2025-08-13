@@ -80,7 +80,7 @@ namespace Front_essetrack.Views
             }
             else
             {
-                //load data from cache CachedSurfaces
+                //load data from cache CachedAreas
                 string cachedData = Properties.Settings.Default.CachedAreas;
                 if (!string.IsNullOrEmpty(cachedData))
                 {
@@ -92,7 +92,11 @@ namespace Front_essetrack.Views
                             foreach (var area in cachedAreas)
                             {
                                 AreaComboBox.Items.Add(new ComboBoxItem { Content = area.Title });
-                               
+                                // Add to areaData list for offline reference
+                                this.areaData.Add(new AreaApi 
+                                {
+                                    area_title = area.Title
+                                });
                             }
                         }
                         else
@@ -109,11 +113,11 @@ namespace Front_essetrack.Views
                 {
                     MessageBox.Show("No cached Areas available.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                
 
-                
+
+
             }
-        }   
+        }
 
         private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
@@ -167,8 +171,8 @@ namespace Front_essetrack.Views
 
             if (selectedItem == null || string.IsNullOrWhiteSpace(surfaceName))
             {
-            MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+                MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
             }
 
             string selectedAreaName = selectedItem.Content.ToString()!;
@@ -178,83 +182,96 @@ namespace Front_essetrack.Views
 
             if (area == null)
             {
-            MessageBox.Show("Selected area not found in the loaded area list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
+                MessageBox.Show("Selected area not found in the loaded area list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
             }
 
             // Create new surface
             var surface = new Surface
             {
-            AreaId = area.area_id!,
-            SurfaceName = surfaceName,
-            CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now
+                AreaId = area.area_id!,
+                SurfaceName = surfaceName,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
             };
 
             if (NetworkService.Instance.IsConnectedToInternet())
             {
-            await AddSurfaceToServerAsync(surface.SurfaceName, surface.AreaId!);
-            SurfaceCreated?.Invoke(this, surface);
-            Window.GetWindow(this)?.Close();
-            }
-            else
-            {
-            try
-            {
-                // Load current cached surfaces
-                var currentCachedSurfaces = Properties.Settings.Default.CachedSurfaces ?? "[]";
-                var currentList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(currentCachedSurfaces) ?? new List<SurfaceViewModel>();
-
-                // Add to CachedSurfacesAdded (pending surfaces to sync)
-                var cachedSurfacesAddedJson = Properties.Settings.Default.CachedSurfacesAdded ?? "[]";
-                var cachedSurfacesAddedList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfacesAddedJson)
-                ?? new List<SurfaceViewModel>();
-
-                var newSurface = new SurfaceViewModel
-                {
-                SurfaceName = surfaceName,
-                AreaName = area.area_title,
-                IsSelected = false,
-                };
-
-                // Check for duplicates in pending surfaces
-                if (!cachedSurfacesAddedList.Any(s => s.SurfaceName.Equals(newSurface.SurfaceName, StringComparison.OrdinalIgnoreCase)))
-                {
-                cachedSurfacesAddedList.Add(newSurface);
-                string jsonDataAdded = JsonConvert.SerializeObject(cachedSurfacesAddedList, Formatting.Indented);
-                Properties.Settings.Default.CachedSurfacesAdded = jsonDataAdded;
-                Properties.Settings.Default.Save();
-                }
-
-                // Update CachedSurfaces (all cached surfaces)
-                var cachedSurfacesJson = Properties.Settings.Default.CachedSurfaces ?? "[]";
-                var cachedSurfacesList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfacesJson)
-                ?? new List<SurfaceViewModel>();
-
-                // Check for duplicates in main cache
-                if (!cachedSurfacesList.Any(s => s.SurfaceName.Equals(surfaceName, StringComparison.OrdinalIgnoreCase)))
-                {
-                cachedSurfacesList.Add(newSurface);
-                var updatedCache = JsonConvert.SerializeObject(cachedSurfacesList, Formatting.Indented);
-                Properties.Settings.Default.CachedSurfaces = updatedCache;
-                Properties.Settings.Default.Save();
-                }
-                else
-                {
-                MessageBox.Show("Surface already exists in cache!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-                }
-
+                await AddSurfaceToServerAsync(surface.SurfaceName, surface.AreaId!);
                 SurfaceCreated?.Invoke(this, surface);
                 Window.GetWindow(this)?.Close();
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show($"Failed to save surface in offline mode:\n{ex.Message}",
-                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                try
+                {
+                    // Load current cached surfaces
+                    var currentCachedSurfaces = Properties.Settings.Default.CachedSurfaces ?? "[]";
+                    var currentList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(currentCachedSurfaces);
+                    currentList ??= new List<SurfaceViewModel>();
+
+                    var newSurface = new SurfaceViewModel
+                    {
+                        SurfaceName = surfaceName,
+                        AreaName = area.area_title,
+                        IsSelected = false
+                    };
+
+                    // Add to CachedSurfacesAdded (pending surfaces to sync)
+                    var cachedSurfacesAddedJson = Properties.Settings.Default.CachedSurfacesAdded ?? "[]";
+                    var cachedSurfacesAddedList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfacesAddedJson) 
+                        ?? new List<SurfaceViewModel>();
+
+                    if (!cachedSurfacesAddedList.Any(s => s.SurfaceName != null && 
+                        s.SurfaceName.Equals(newSurface.SurfaceName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        cachedSurfacesAddedList.Add(newSurface);
+                        string jsonDataAdded = JsonConvert.SerializeObject(cachedSurfacesAddedList, Formatting.Indented);
+                        Properties.Settings.Default.CachedSurfacesAdded = jsonDataAdded;
+                        Properties.Settings.Default.Save();
+
+                        MessageBox.Show($"Surface added to pending cache:\n{JsonConvert.SerializeObject(newSurface, Formatting.Indented)}", 
+                            "Debug - Pending Cache", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+
+                    // Update CachedSurfaces (all cached surfaces)
+                    var cachedSurfaces = Properties.Settings.Default.CachedSurfaces ?? "[]";
+                    var cachedSurfacesList = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfaces) 
+                        ?? new List<SurfaceViewModel>();
+
+                    if (!cachedSurfacesList.Any(s => s.SurfaceName != null && 
+                        s.SurfaceName.Equals(surfaceName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        cachedSurfacesList.Add(newSurface);
+                        var updatedCache = JsonConvert.SerializeObject(cachedSurfacesList, Formatting.Indented);
+                        Properties.Settings.Default.CachedSurfaces = updatedCache;
+                        Properties.Settings.Default.Save();
+
+                        MessageBox.Show($"Surface added to main cache successfully", "Success", 
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    else
+                    {
+                        MessageBox.Show("Surface already exists in cache!", "Warning", 
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    SurfaceCreated?.Invoke(this, surface);
+                    Window.GetWindow(this)?.Close();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to save surface in offline mode:\n{ex.Message}", 
+                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
-            }
+
+            SurfaceCreated?.Invoke(this, surface);
+            Window.GetWindow(this)?.Close();
         }
+    
+  
         private async Task AddSurfaceToServerAsync(string title, int? area_id)
         {
             string apiUrl = "https://app.essetrack.com/report/apis/index.php";
