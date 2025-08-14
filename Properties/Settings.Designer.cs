@@ -282,5 +282,31 @@ namespace Front_essetrack.Properties {
             get => (string)this["CachedSurfacesAdded"];
             set => this["CachedSurfacesAdded"] = value;
         }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedDashboardStats
+        {
+            get;
+            set;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedClientStats
+        {
+            get;
+            set;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedNewJobStats
+        {
+            get;
+            set;
+        }
+        
+
     }   
 }
