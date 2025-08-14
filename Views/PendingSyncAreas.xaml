@@ -93,49 +93,67 @@
             <ItemsControl x:Name="AreasItemsControl" ItemsSource="{StaticResource DummyAreas}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" Rows="2"/>
+                        <UniformGrid Columns="3"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="16" Background="#F5F5F5" Margin="12" Height="160" Width="250">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
-                                <TextBlock x:Name="clientNameField" 
-                                          Text="Area" 
-                                          FontWeight="Bold" 
-                                          FontSize="18" 
-                                          Foreground="#222" 
-                                          HorizontalAlignment="Center" 
-                                          Margin="0,0,0,8"/>
-                                
-                                <TextBlock Margin="0,0,0,4" TextWrapping="Wrap">
-                                    <Run x:Name="districtNameField" Text="District: " FontWeight="Bold"/>
-                                    <Run x:Name="districtNameData" Text="{Binding district_title}"/>
-                                </TextBlock>
-                                
-                                <TextBlock Margin="0,0,0,12" TextWrapping="Wrap">
-                                    <Run x:Name="areaNameField" Text="Area: " FontWeight="Bold"/>
-                                    <Run x:Name="areaNameFieldData" Text="{Binding area_title}"/>
-                                </TextBlock>
-                                
-                                <!-- Sync Button -->
-                                <Button Content="Sync Area" 
-                                        Style="{StaticResource SyncButtonStyle}"
-                                        Tag="{Binding}"
-                                        Click="SyncAreaButton_Click"
-                                        IsEnabled="{Binding IsSyncEnabled, FallbackValue=True}"
-                                        Width="100"/>
-                                
-                                <!-- Status indicator -->
-                                <TextBlock Text="{Binding SyncStatus, FallbackValue=''}" 
-                                          FontSize="10" 
-                                          Foreground="{Binding StatusColor, FallbackValue=#666666}"
-                                          HorizontalAlignment="Center"
-                                          Margin="0,4,0,0"
-                                          FontStyle="Italic"/>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
+    <Border CornerRadius="16" Background="#F5F5F5" Margin="12" Height="160" Width="250">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
+            
+            <!-- Title -->
+            <TextBlock x:Name="clientNameField" 
+                       Text="Area" 
+                       FontWeight="Bold" 
+                       FontSize="18" 
+                       Foreground="#222" 
+                       HorizontalAlignment="Center" 
+                       Margin="0,0,0,8"/>
+            
+            <!-- District -->
+            <TextBlock Margin="0,0,0,4" TextWrapping="Wrap">
+                <Run x:Name="districtNameField" Text="District: " FontWeight="Bold"/>
+                <Run x:Name="districtNameData" Text="{Binding district_title}"/>
+            </TextBlock>
+            
+            <!-- Area -->
+            <TextBlock Margin="0,0,0,12" TextWrapping="Wrap">
+                <Run x:Name="areaNameField" Text="Area: " FontWeight="Bold"/>
+                <Run x:Name="areaNameFieldData" Text="{Binding area_title}"/>
+            </TextBlock>
+            
+            <!-- Action Buttons in one row -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="Sync Area" 
+                        Style="{StaticResource SyncButtonStyle}"
+                        Tag="{Binding}"
+                        Click="SyncAreaButton_Click"
+                        IsEnabled="{Binding IsSyncEnabled, FallbackValue=True}"
+                        Width="100"
+                        Margin="0,0,8,0"/>
+                
+                <Button Content="Remove"
+                        Background="#F44336"
+                        Foreground="White"
+                        BorderBrush="#D32F2F"
+                        Padding="0,8"
+                        FontSize="13"
+                        Width="100"
+                        Tag="{Binding}"
+                        Click="RemoveAreaButton_Click"/>
+            </StackPanel>
+            
+            <!-- Status -->
+            <TextBlock Text="{Binding SyncStatus, FallbackValue=''}" 
+                       FontSize="10" 
+                       Foreground="{Binding StatusColor, FallbackValue=#666666}"
+                       HorizontalAlignment="Center"
+                       Margin="0,4,0,0"
+                       FontStyle="Italic"/>
+        </StackPanel>
+    </Border>
+</DataTemplate>
+
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>

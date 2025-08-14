@@ -10,9 +10,11 @@ using System.ComponentModel;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Front_essetrack.Services;
+
 namespace Front_essetrack.Views
 {
     public partial class AreaPage : Page, INotifyPropertyChanged
@@ -30,13 +32,37 @@ namespace Front_essetrack.Views
         public ObservableCollection<string> DistrictNames { get; set; }
 
         private string _searchText;
-        public string SearchText { get => _searchText; set { _searchText = value; OnFilterChanged(); } }
+        public string SearchText 
+        { 
+            get => _searchText; 
+            set 
+            { 
+                _searchText = value; 
+                OnFilterChanged(); 
+            } 
+        }
 
         private string _selectedDistrict;
-        public string SelectedDistrict { get => _selectedDistrict; set { _selectedDistrict = value; OnFilterChanged(); } }
+        public string SelectedDistrict 
+        { 
+            get => _selectedDistrict; 
+            set 
+            { 
+                _selectedDistrict = value; 
+                OnFilterChanged(); 
+            } 
+        }
 
         private bool _isAllSelected;
-        public bool IsAllSelected { get => _isAllSelected; set { _isAllSelected = value; SelectAll(value); } }
+        public bool IsAllSelected 
+        { 
+            get => _isAllSelected; 
+            set 
+            { 
+                _isAllSelected = value; 
+                SelectAll(value); 
+            } 
+        }
 
         public AreaPage()
         {
@@ -48,35 +74,53 @@ namespace Front_essetrack.Views
             InitializeComponent();
             DataContext = this;
 
-            
-            // if (NetworkService.Instance.IsConnectedToInternet())
-            // {
-                   LoadData();
-            // }
-            // else
-            // {
-            //     LoadDatafromCache();
-                
-            // }
-            
+            LoadData();
         }
 
         private async void LoadData()
         {
-            if (NetworkService.Instance.IsConnectedToInternet())
+            try
             {
+                if (NetworkService.Instance.IsConnectedToInternet())
+                {
+                    await LoadDataFromServer();
+                    
+                    // After loading from server, check if there are pending offline areas
+                    await SyncPendingOfflineAreas();
+                }
+                else
+                {
+                    LoadDataFromCache();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[LoadData] Exception: {ex}");
+                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                
+                // Fallback to cache if server load fails
+                LoadDataFromCache();
+            }
+        }
+
+        private async Task LoadDataFromServer()
+        {
             string apiUrl = "https://app.essetrack.com/report/apis/index.php";
             string token = Properties.Settings.Default.Token;
+            
             try
             {
                 using (HttpClient client = new HttpClient())
                 {
                     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                    
                     using (var form = new MultipartFormDataContent())
                     {
                         form.Add(new StringContent("getAllAreas"), "action");
+                        
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                         response.EnsureSuccessStatusCode();
+                        
                         string json = await response.Content.ReadAsStringAsync();
                         var apiResponse = JsonConvert.DeserializeObject<AreaApiResponse>(json);
 
@@ -85,42 +129,119 @@ namespace Front_essetrack.Views
                             _allAreas = apiResponse.data.Select(a => new AreaViewModel
                             {
                                 Title = a.area_title,
-                                District = a.district_title
+                                District = a.district_title,
+                                IsSelected = false
                             }).ToList();
+                            
                             SaveDataToCache(_allAreas);
+                            PopulateFilters();
+                            UpdateAreasList();
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine("[LoadDataFromServer] No data returned from API");
+                            LoadDataFromCache();
                         }
                     }
-
-                    PopulateFilters();
-                    UpdateAreasList();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-             }
-            else
-            {
-                LoadDatafromCache();
-                
+                System.Diagnostics.Debug.WriteLine($"[LoadDataFromServer] Exception: {ex}");
+                throw; // Re-throw to be handled by LoadData
             }
         }
+
+        private async Task SyncPendingOfflineAreas()
+        {
+            try
+            {
+                string cachedAreasAdded = Properties.Settings.Default.CachedAreasAdded;
+                if (string.IsNullOrEmpty(cachedAreasAdded))
+                    return;
+
+                var pendingAreas = JsonConvert.DeserializeObject<List<Area>>(cachedAreasAdded);
+                if (pendingAreas == null || !pendingAreas.Any())
+                    return;
+
+                System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAreas] Found {pendingAreas.Count} pending areas to sync");
+
+                // Ensure these areas are in the main cache
+                foreach (var pendingArea in pendingAreas)
+                {
+                    // Check if this area exists in the loaded data
+                    bool exists = _allAreas.Any(a => 
+                        a.Title?.Equals(pendingArea.Title, StringComparison.OrdinalIgnoreCase) == true);
+                    
+                    if (!exists)
+                    {
+                        // Add the pending area to the display
+                        var districtName = GetDistrictNameForArea(pendingArea);
+                        _allAreas.Add(new AreaViewModel
+                        {
+                            Title = pendingArea.Title,
+                            District = districtName,
+                            IsSelected = false
+                        });
+                        
+                        System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAreas] Added pending area to display: {pendingArea.Title}");
+                    }
+                }
+
+                // Update the display
+                PopulateFilters();
+                UpdateAreasList();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAreas] Exception: {ex}");
+            }
+        }
+
+        private string GetDistrictNameForArea(Area area)
+        {
+            try
+            {
+                if (area.DistrictId.HasValue)
+                {
+                    string cachedDistrictsJson = Properties.Settings.Default.CachedDistricts;
+                    if (!string.IsNullOrEmpty(cachedDistrictsJson))
+                    {
+                        var cachedDistricts = JsonConvert.DeserializeObject<List<District>>(cachedDistrictsJson);
+                        var district = cachedDistricts?.FirstOrDefault(d => d.Id == area.DistrictId.Value);
+                        if (district != null)
+                        {
+                            return district.DistrictName;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[GetDistrictNameForArea] Exception: {ex}");
+            }
+            
+            return "Unknown District";
+        }
+
         private void SaveDataToCache(List<AreaViewModel> areas)
         {
             try
             {
                 string jsonData = JsonConvert.SerializeObject(areas);
-                // MessageBox.Show($"Areas saved to cache: {jsonData}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                 Properties.Settings.Default.CachedAreas = jsonData;
-                 Properties.Settings.Default.Save();
+                Properties.Settings.Default.CachedAreas = jsonData;
+                Properties.Settings.Default.Save();
+                
+                System.Diagnostics.Debug.WriteLine($"[SaveDataToCache] Saved {areas.Count} areas to cache");
             }
             catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[SaveDataToCache] Exception: {ex}");
                 MessageBox.Show($"Failed to save Areas to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        private void LoadDatafromCache()
+
+        private void LoadDataFromCache()
         {
             string cachedData = Properties.Settings.Default.CachedAreas;
             if (!string.IsNullOrEmpty(cachedData))
@@ -131,17 +252,66 @@ namespace Front_essetrack.Views
                     if (cachedAreas != null)
                     {
                         _allAreas = cachedAreas;
+                        
+                        // Also check for pending offline areas
+                        MergePendingOfflineAreas();
+                        
                         PopulateFilters();
                         UpdateAreasList();
                         
+                        System.Diagnostics.Debug.WriteLine($"[LoadDataFromCache] Loaded {_allAreas.Count} areas from cache");
                     }
                 }
                 catch (Exception ex)
                 {
+                    System.Diagnostics.Debug.WriteLine($"[LoadDataFromCache] Exception: {ex}");
                     MessageBox.Show($"Failed to load cached Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine("[LoadDataFromCache] No cached data found");
+            }
         }
+
+        private void MergePendingOfflineAreas()
+        {
+            try
+            {
+                string cachedAreasAdded = Properties.Settings.Default.CachedAreasAdded;
+                if (string.IsNullOrEmpty(cachedAreasAdded))
+                    return;
+
+                var pendingAreas = JsonConvert.DeserializeObject<List<Area>>(cachedAreasAdded);
+                if (pendingAreas == null || !pendingAreas.Any())
+                    return;
+
+                foreach (var pendingArea in pendingAreas)
+                {
+                    // Check if this area already exists
+                    bool exists = _allAreas.Any(a => 
+                        a.Title?.Equals(pendingArea.Title, StringComparison.OrdinalIgnoreCase) == true);
+                    
+                    if (!exists)
+                    {
+                        var districtName = GetDistrictNameForArea(pendingArea);
+                        _allAreas.Add(new AreaViewModel
+                        {
+                            Title = pendingArea.Title,
+                            District = districtName,
+                            IsSelected = false
+                        });
+                        
+                        System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineAreas] Merged pending area: {pendingArea.Title}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineAreas] Exception: {ex}");
+            }
+        }
+
         private void PopulateFilters()
         {
             DistrictNames.Clear();
@@ -219,6 +389,7 @@ namespace Front_essetrack.Views
         }
 
         private void OnFilterButtonClick(object sender, RoutedEventArgs e) => FilterPopup.IsOpen = !FilterPopup.IsOpen;
+        
         private void OnSearchTextChanged(object sender, TextChangedEventArgs e) => SearchText = (sender as TextBox)?.Text;
         
         private void OnPageSizeChanged(object sender, SelectionChangedEventArgs e)
@@ -237,12 +408,20 @@ namespace Front_essetrack.Views
         
         private void OnPreviousPageClick(object sender, RoutedEventArgs e)
         {
-            if (_currentPage > 1) { _currentPage--; UpdateAreasList(); }
+            if (_currentPage > 1) 
+            { 
+                _currentPage--; 
+                UpdateAreasList(); 
+            }
         }
 
         private void OnNextPageClick(object sender, RoutedEventArgs e)
         {
-            if (_currentPage < _totalPages) { _currentPage++; UpdateAreasList(); }
+            if (_currentPage < _totalPages) 
+            { 
+                _currentPage++; 
+                UpdateAreasList(); 
+            }
         }
 
         private void OnPageNumberClick(object sender, RoutedEventArgs e)

@@ -84,18 +84,20 @@ namespace Front_essetrack.Views.Shared
         }
 
         private void LoadSavedState()
-        {
-            // Charger l'état sauvegardé
-            IsOnline = Settings.Default.IsOnline;
-            OnlineToggle.IsChecked = IsOnline;
-            UpdateOnlineStatus(IsOnline);
+{
+    // Charger l'état sauvegardé
+    bool savedOnlineState = Settings.Default.IsOnline;
+    IsOnline = savedOnlineState;
+    NetworkService.IsNetworkEnabled = savedOnlineState; // Set network enabled state
+    OnlineToggle.IsChecked = IsOnline;
+    UpdateOnlineStatus(IsOnline);
 
-            if (Settings.Default.IsDarkMode)
-            {
-                isDarkMode = true;
-                ApplyTheme();
-            }
-        }
+    if (Settings.Default.IsDarkMode)
+    {
+        isDarkMode = true;
+        ApplyTheme();
+    }
+}
 
         private void UpdateUserInfo()
         {
@@ -196,7 +198,8 @@ namespace Front_essetrack.Views.Shared
         }
         private void PendingSyncDistricts_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate(new PendingSyncDisctricts());
+            ContentArea.Navigate(new PendingSyncDistricts());
+
         }
         private void PendingSyncAreas_Click(object sender, RoutedEventArgs e)
         {
@@ -262,28 +265,31 @@ namespace Front_essetrack.Views.Shared
                 Visibility.Collapsed : Visibility.Visible;
             RotateArrow(SyncToggle, SyncSubMenu.Visibility == Visibility.Visible);
         }
-
-        private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
-        {
-            _isManualToggle = true;
-            bool isOnline = OnlineToggle.IsChecked ?? false;
-            UpdateStatusText(isOnline);
-            
-            // Ici, vous pouvez ajouter la logique pour gérer le mode hors ligne/en ligne
-            if (isOnline)
-            {
-                // Mode en ligne
-                MessageBox.Show("Application en mode en ligne", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
-                StartSynchronization();
-            }
-            else
-            {
-                // Mode hors ligne
-                MessageBox.Show("Application en mode hors ligne", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            
-            _isManualToggle = false;
-        }
+private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
+{
+    _isManualToggle = true;
+    bool isOnline = OnlineToggle.IsChecked ?? false;
+    
+    // Simply enable/disable network based on toggle
+    NetworkService.IsNetworkEnabled = isOnline;
+    
+    UpdateStatusText(isOnline);
+    UpdateOnlineStatus(isOnline);
+    
+    if (isOnline)
+    {
+        // Mode en ligne
+        MessageBox.Show("Application en mode en ligne", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+        StartSynchronization();
+    }
+    else
+    {
+        // Mode hors ligne - network calls are now blocked
+        MessageBox.Show("Application en mode hors ligne - connexion bloquée", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+    
+    _isManualToggle = false;
+}
 
         public event EventHandler<bool> OnlineStatusChanged;
 
@@ -311,25 +317,26 @@ await syncService.SyncEntityAsync<Front_essetrack.Models.Surface>("sync_surface.
 }
 
         private void UpdateOnlineStatus(bool isOnline)
-        {
-            IsOnline = isOnline;
-            OnlineToggle.IsChecked = isOnline;
+{
+    IsOnline = isOnline;
+    NetworkService.IsNetworkEnabled = isOnline; // Sync with network service
+    OnlineToggle.IsChecked = isOnline;
 
-            OnlineText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
-                isOnline ? "#22C55E" : "#94A3B8"));
-            OfflineText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
-                !isOnline ? "#22C55E" : "#94A3B8"));
+    OnlineText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
+        isOnline ? "#22C55E" : "#94A3B8"));
+    OfflineText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
+        !isOnline ? "#22C55E" : "#94A3B8"));
 
-            // Mettre à jour l'icône du nuage
-            if (CloudIconStatus != null)
-            {
-                CloudIconStatus.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
-                    isOnline ? "#22C55E" : "#EF4444"));
-            }
+    // Mettre à jour l'icône du nuage
+    if (CloudIconStatus != null)
+    {
+        CloudIconStatus.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
+            isOnline ? "#22C55E" : "#EF4444"));
+    }
 
-            OnlineStatusChanged?.Invoke(this, isOnline);
-            SaveState();
-        }
+    OnlineStatusChanged?.Invoke(this, isOnline);
+    SaveState();
+}
 
         private void ToggleTheme(object sender, RoutedEventArgs e)
         {

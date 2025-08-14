@@ -208,34 +208,34 @@ namespace Front_essetrack.Views
             }
         }
 
-        private void OnAddAssetTypeClick(object sender, RoutedEventArgs e)
-        {
-            var addAssetTypePopup = new AddAssetsTypePopup();
-            addAssetTypePopup.AssetTypeCreated += (s, ev) =>
-            {
-                if (NetworkService.Instance.IsConnectedToInternet())
-                {
-                    LoadData();
-                }
-                else
-                {
-                    LoadDatafromCache();
-                }
-            };
+        // private void OnAddAssetTypeClick(object sender, RoutedEventArgs e)
+        // {
+        //     var addAssetTypePopup = new AddAssetsTypePopup();
+        //     addAssetTypePopup.AssetTypeCreated += (s, ev) =>
+        //     {
+        //         if (NetworkService.Instance.IsConnectedToInternet())
+        //         {
+        //             LoadData();
+        //         }
+        //         else
+        //         {
+        //             LoadDatafromCache();
+        //         }
+        //     };
 
-            var window = new Window
-            {
-                Title = "Add Asset Type",
-                Content = addAssetTypePopup,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStyle = WindowStyle.None,
-                AllowsTransparency = true,
-                Background = System.Windows.Media.Brushes.Transparent,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Owner = Window.GetWindow(this)
-            };
-            window.ShowDialog();
-        }
+        //     var window = new Window
+        //     {
+        //         Title = "Add Asset Type",
+        //         Content = addAssetTypePopup,
+        //         SizeToContent = SizeToContent.WidthAndHeight,
+        //         WindowStyle = WindowStyle.None,
+        //         AllowsTransparency = true,
+        //         Background = System.Windows.Media.Brushes.Transparent,
+        //         WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        //         Owner = Window.GetWindow(this)
+        //     };
+        //     window.ShowDialog();
+        // }
 
         protected void OnPropertyChanged(string propertyName)
         {

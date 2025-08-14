@@ -147,7 +147,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="Assets Type" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            <Button Grid.Column="1"
+            <!-- <Button Grid.Column="1"
                     Content="Add Asset Type"
                     Style="{StaticResource BrownGoldButtonStyle}"
                     HorizontalAlignment="Right"
@@ -155,7 +155,7 @@
                     MinWidth="120"
                     Height="36"
                     Padding="16,0"
-                    Click="OnAddAssetTypeClick"/>
+                    Click="OnAddAssetTypeClick"/> -->
         </Grid>
         
         <Grid Grid.Row="1">

@@ -19,6 +19,9 @@ namespace Front_essetrack.Services
 
         public event EventHandler<bool> ConnectionStatusChanged;
 
+        // Simple flag to control if network is allowed
+        public static bool IsNetworkEnabled { get; set; } = true;
+
         private NetworkService()
         {
             NetworkChange.NetworkAvailabilityChanged += NetworkChange_NetworkAvailabilityChanged;
@@ -31,6 +34,10 @@ namespace Front_essetrack.Services
 
         public bool IsConnectedToInternet()
         {
+            // If network is disabled by toggle, always return false
+            if (!IsNetworkEnabled)
+                return false;
+
             try
             {
                 using (var ping = new Ping())
@@ -45,4 +52,4 @@ namespace Front_essetrack.Services
             }
         }
     }
-} 
+}
