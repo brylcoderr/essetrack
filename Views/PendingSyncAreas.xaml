@@ -17,58 +17,122 @@
             <sys:String>4</sys:String>
             <sys:String>5</sys:String>
             <sys:String>6</sys:String>
-            <sys:String>7</sys:String>
-            <sys:String>8</sys:String>
-            <sys:String>9</sys:String>
-            <sys:String>10</sys:String>
-            <sys:String>11</sys:String>
-            <sys:String>12</sys:String>
-            <sys:String>13</sys:String>
-            <sys:String>14</sys:String>
-            <sys:String>15</sys:String>
-            <sys:String>16</sys:String>
-            <sys:String>17</sys:String>
-            <sys:String>18</sys:String>
-            <sys:String>19</sys:String>
-            <sys:String>20</sys:String>
         </x:Array>
+
         <Style TargetType="ScrollBar" x:Key="FineHorizontalScrollBar">
             <Setter Property="Height" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        
+        <!-- Style for sync button -->
+        <Style x:Key="SyncButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#4CAF50"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#45A049"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#45A049"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#3E8E41"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Background" Value="#CCCCCC"/>
+                                <Setter Property="Foreground" Value="#666666"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Page.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        
         <!-- Titre -->
-        <TextBlock Text="Areas" FontWeight="SemiBold" FontSize="20" Margin="32,32,32,24"/>
-        <!-- ScrollViewer + cartes -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Background="Transparent">
-            <ScrollViewer.Resources>
-                <Style TargetType="ScrollBar" BasedOn="{StaticResource FineHorizontalScrollBar}"/>
-            </ScrollViewer.Resources>
-            <ItemsControl x:Name="AreasItemsControl" Width="1800">
+        <TextBlock Text="Pending Sync Areas" FontWeight="SemiBold" FontSize="20" Margin="32,32,32,12"/>
+        
+        <!-- Sync All Button -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="32,0,32,24">
+            <Button x:Name="SyncAllButton" 
+                    Content="Sync All Areas" 
+                    Style="{StaticResource SyncButtonStyle}"
+                    Click="SyncAllButton_Click"
+                    Margin="0,0,12,0"/>
+            <TextBlock x:Name="SyncStatusText" 
+                       VerticalAlignment="Center" 
+                       Foreground="#666666" 
+                       FontStyle="Italic"/>
+        </StackPanel>
+        
+        <!-- Cards in 3x2 grid -->
+        <ScrollViewer Grid.Row="2" 
+                      HorizontalScrollBarVisibility="Disabled" 
+                      VerticalScrollBarVisibility="Disabled"
+                      Background="Transparent">
+            <ItemsControl x:Name="AreasItemsControl" ItemsSource="{StaticResource DummyAreas}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="5" Rows="4"/>
+                        <UniformGrid Columns="3" Rows="2"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="16" Background="#F5F5F5" Margin="12" Height="140" Width="250">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock x:Name="clientNameField" Text="Area" FontWeight="Bold" FontSize="20" Foreground="#222" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                                <TextBlock>
-                        <Run x:Name="districtNameField" Text="District name : " FontWeight="Bold"/>
-                        <Run x:Name="districtNameData" Text="{Binding district_title}"/>
+                        <Border CornerRadius="16" Background="#F5F5F5" Margin="12" Height="160" Width="250">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
+                                <TextBlock x:Name="clientNameField" 
+                                          Text="Area" 
+                                          FontWeight="Bold" 
+                                          FontSize="18" 
+                                          Foreground="#222" 
+                                          HorizontalAlignment="Center" 
+                                          Margin="0,0,0,8"/>
+                                
+                                <TextBlock Margin="0,0,0,4" TextWrapping="Wrap">
+                                    <Run x:Name="districtNameField" Text="District: " FontWeight="Bold"/>
+                                    <Run x:Name="districtNameData" Text="{Binding district_title}"/>
                                 </TextBlock>
-                                <TextBlock>
-                        <Run x:Name="areaNameField" Text="Area name : " FontWeight="Bold"/>
-                        <Run x:Name="areaNameFieldData" Text="{Binding area_title}"/>
+                                
+                                <TextBlock Margin="0,0,0,12" TextWrapping="Wrap">
+                                    <Run x:Name="areaNameField" Text="Area: " FontWeight="Bold"/>
+                                    <Run x:Name="areaNameFieldData" Text="{Binding area_title}"/>
                                 </TextBlock>
+                                
+                                <!-- Sync Button -->
+                                <Button Content="Sync Area" 
+                                        Style="{StaticResource SyncButtonStyle}"
+                                        Tag="{Binding}"
+                                        Click="SyncAreaButton_Click"
+                                        IsEnabled="{Binding IsSyncEnabled, FallbackValue=True}"
+                                        Width="100"/>
+                                
+                                <!-- Status indicator -->
+                                <TextBlock Text="{Binding SyncStatus, FallbackValue=''}" 
+                                          FontSize="10" 
+                                          Foreground="{Binding StatusColor, FallbackValue=#666666}"
+                                          HorizontalAlignment="Center"
+                                          Margin="0,4,0,0"
+                                          FontStyle="Italic"/>
                             </StackPanel>
                         </Border>
                     </DataTemplate>

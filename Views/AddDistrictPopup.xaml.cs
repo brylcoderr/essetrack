@@ -169,8 +169,6 @@ namespace Front_essetrack.Views
                 // Debug: Show current cached districts before adding
                 var currentCachedDistricts = Properties.Settings.Default.CachedDistricts ?? "[]";
                 var currentList = JsonConvert.DeserializeObject<List<DistrictViewModel>>(currentCachedDistricts) ?? new List<DistrictViewModel>();
-                MessageBox.Show($"Current cached districts:\n{JsonConvert.SerializeObject(currentList, Formatting.Indented)}", 
-                    "Debug - Before Add", MessageBoxButton.OK, MessageBoxImage.Information);
                 
                 // Add to CachedDistrictsAdded (pending districts to sync)
                 var cachedDistrictsAddedJson = Properties.Settings.Default.CachedDistrictsAdded ?? "[]";
@@ -192,8 +190,7 @@ namespace Front_essetrack.Views
                     Properties.Settings.Default.CachedDistrictsAdded = jsonDataAdded;
                     Properties.Settings.Default.Save();
                     
-                    MessageBox.Show($"District added to pending cache:\n{JsonConvert.SerializeObject(newDistrict, Formatting.Indented)}", 
-                        "Debug - Pending Cache", MessageBoxButton.OK, MessageBoxImage.Information);
+                    
                 }
 
                 // Update CachedDistricts (all cached districts)
@@ -209,7 +206,7 @@ namespace Front_essetrack.Views
                     Properties.Settings.Default.CachedDistricts = updatedCache;
                     Properties.Settings.Default.Save();
 
-                    MessageBox.Show($"District added to main cache:\n{updatedCache}", 
+                    MessageBox.Show($"District added successfully :", 
                         "Debug - After Add", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
