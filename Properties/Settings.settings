@@ -74,4 +74,13 @@
     <Setting Name="CachedSurfacesAdded" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
   </Settings>
+    <Setting Name="CachedDashboardStats" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+  </Settings>
+    <Setting Name="CachedClientStats" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+  </Settings>
+    <Setting Name="CachedNewJobStats" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+  </Settings>
 </SettingsFile>
