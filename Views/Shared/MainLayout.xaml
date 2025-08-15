@@ -451,6 +451,8 @@
                                             <Button Content="Pending Sync Districts" Style="{StaticResource SubMenuButton}" Click="PendingSyncDistricts_Click"/>
                                             <Button Content="Pending Sync Areas" Style="{StaticResource SubMenuButton}" Click="PendingSyncAreas_Click"/>
                                             <Button Content="Pending Sync Surfaces" Style="{StaticResource SubMenuButton}" Click="PendingSyncSurfaces_Click"/>
+                                            <Button Content="Pending Sync Ncr" Style="{StaticResource SubMenuButton}" Click="PendingSyncNcr_Click"/>
+
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

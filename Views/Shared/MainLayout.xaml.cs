@@ -210,6 +210,11 @@ namespace Front_essetrack.Views.Shared
             ContentArea.Navigate(new PendingSyncSurfaces());
         }
 
+         private void PendingSyncNcr_Click(object sender, RoutedEventArgs e)
+        {
+            ContentArea.Navigate(new PendingSyncNcr());
+        }
+
         private void SubmittedReports_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new Readforeview());
@@ -279,13 +284,13 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
     if (isOnline)
     {
         // Mode en ligne
-        MessageBox.Show("Application en mode en ligne", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
-        StartSynchronization();
+        MessageBox.Show("Application in online mode", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+        
     }
     else
     {
         // Mode hors ligne - network calls are now blocked
-        MessageBox.Show("Application en mode hors ligne - connexion bloquée", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show("Application in offline mode – connection blocked", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
     }
     
     _isManualToggle = false;
@@ -294,27 +299,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
         public event EventHandler<bool> OnlineStatusChanged;
 
 
-private async void StartSynchronization()
-{
-    try
-    {
-        var syncService = new SyncService();
 
-await syncService.SyncEntityAsync<Front_essetrack.Models.Asset>("sync_asset.php");
-await syncService.SyncEntityAsync<Front_essetrack.Models.Client>("sync_client.php");
-await syncService.SyncEntityAsync<Front_essetrack.Models.Job>("sync_job.php");
-await syncService.SyncEntityAsync<Front_essetrack.Models.District>("sync_district.php");
-await syncService.SyncEntityAsync<Front_essetrack.Models.Area>("sync_area.php");
-await syncService.SyncEntityAsync<Front_essetrack.Models.Surface>("sync_surface.php");
-
-
-        MessageBox.Show("Données synchronisées avec succès.", "Synchronisation", MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-    catch (Exception ex)
-    {
-        MessageBox.Show($"Erreur de synchronisation: {ex.Message}");
-    }
-}
 
         private void UpdateOnlineStatus(bool isOnline)
 {
@@ -446,12 +431,12 @@ await syncService.SyncEntityAsync<Front_essetrack.Models.Surface>("sync_surface.
                 }
                 else
                 {
-                    Console.WriteLine("NavbarAvatar est null");
+                    Console.WriteLine("NavbarAvatar is null");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Erreur lors du chargement de l'avatar : {ex.Message}");
+                Console.WriteLine($"Error while loading the avatar: {ex.Message}");
 
                 // En cas d'erreur, charger l'avatar par défaut
                 var navbarAvatar = this.FindName("NavbarAvatar") as Image;
@@ -498,7 +483,7 @@ await syncService.SyncEntityAsync<Front_essetrack.Models.Surface>("sync_surface.
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         navbarAvatar.Source = bitmap;
-                        Console.WriteLine($"Avatar mis à jour dans la navbar avec le chemin : {avatarPath}");
+                        Console.WriteLine($"Avatar updated in the navbar with the path: {avatarPath}");
                     });
 
                     // Mettre à jour l'avatar dans le service utilisateur
@@ -507,17 +492,17 @@ await syncService.SyncEntityAsync<Front_essetrack.Models.Surface>("sync_surface.
                     {
                         currentUser.AvatarPath = avatarPath;
                         _userService.UpdateUser(currentUser);
-                        Console.WriteLine($"Avatar mis à jour dans le service utilisateur avec le chemin : {avatarPath}");
+                        Console.WriteLine($"Avatar updated in the user service with the path: {avatarPath}");
                     }
                 }
                 else
                 {
-                    Console.WriteLine("NavbarAvatar est null");
+                    Console.WriteLine("NavbarAvatar is null");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Erreur lors de la mise à jour de l'avatar : {ex.Message}");
+                Console.WriteLine($"Error updating the avatar: {ex.Message}");
 
                 // En cas d'erreur, charger l'avatar par défaut
                 var navbarAvatar = this.FindName("NavbarAvatar") as Image;
@@ -533,7 +518,7 @@ await syncService.SyncEntityAsync<Front_essetrack.Models.Surface>("sync_surface.
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         navbarAvatar.Source = defaultBitmap;
-                        Console.WriteLine("Avatar par défaut chargé dans la navbar");
+                        Console.WriteLine("Default avatar loaded in the navbar");
                     });
                 }
             }

@@ -285,6 +285,14 @@ namespace Front_essetrack.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedNcrsAdded
+        {
+            get => (string)this["CachedNcrsAdded"];
+            set => this["CachedNcrsAdded"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
         public string CachedDashboardStats
         {
             get;

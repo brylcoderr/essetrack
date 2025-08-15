@@ -74,6 +74,9 @@
     <Setting Name="CachedSurfacesAdded" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
   </Settings>
+  <Setting Name="CachedNcrsAdded" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+  </Settings>
     <Setting Name="CachedDashboardStats" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
   </Settings>

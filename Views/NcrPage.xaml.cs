@@ -128,154 +128,264 @@ namespace Front_essetrack.Views
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-       public NcrPage()
-{
-    InitializeComponent();
-    NcrViewModel = new NcrViewModel();
-    PaginationNumbers = new ObservableCollection<PaginationNumber>();
-    DataContext = this;
+        public NcrPage()
+        {
+            InitializeComponent();
+            NcrViewModel = new NcrViewModel();
+            PaginationNumbers = new ObservableCollection<PaginationNumber>();
+            DataContext = this;
 
-    if (NetworkService.Instance.IsConnectedToInternet())
-    {
-        LoadNcrs(1, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
-    }
-    else
-    {
-        LoadNcrsFromCache();
-    }
-}
+            LoadNcrsAsync();
+        }
 
-private async void LoadNcrs(int page, string search = "", string status = "all")
-{
-    IsLoading = true;
-            /*try
+        private async void LoadNcrsAsync()
+        {
+            try
             {
-                using (var client = new HttpClient())
+                if (NetworkService.Instance.IsConnectedToInternet())
                 {
-                    var response = await client.GetAsync($"https://app.essetrack.com/api/ncr/get?page={page}&search={search}&status={status}");
-                    if (response.IsSuccessStatusCode)
+                    await LoadNcrsFromServer();
+                    
+                    // After loading from server, check if there are pending offline NCRs
+                    await SyncPendingOfflineNcrs();
+                }
+                else
+                {
+                    LoadNcrsFromCache();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[LoadNcrsAsync] Exception: {ex}");
+                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                
+                // Fallback to cache if server load fails
+                LoadNcrsFromCache();
+            }
+        }
+
+        private async Task LoadNcrsFromServer()
+        {
+            IsLoading = true;
+
+            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+            string token = Properties.Settings.Default.Token;
+
+            try
+            {
+                using (HttpClient client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                    using (var form = new MultipartFormDataContent())
                     {
-                        var responseString = await response.Content.ReadAsStringAsync();
-                        var apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(responseString);
-                        NcrViewModel.UpdateData(apiResponse);
+                        form.Add(new StringContent("getNCRs"), "action");
+
+                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                        response.EnsureSuccessStatusCode();
+
+                        string json = await response.Content.ReadAsStringAsync();
+
+                        if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
+                        {
+                            allNcrs = new List<NcrViewXML>();
+                            RefreshGrid();
+                            return;
+                        }
+
+                        NcrApiResponse apiResponse = null;
+                        try
+                        {
+                            apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
+                        }
+                        catch (JsonException)
+                        {
+                            allNcrs = new List<NcrViewXML>();
+                            RefreshGrid();
+                            return;
+                        }
+
+                        if (apiResponse?.data == null || !apiResponse.data.Any())
+                        {
+                            allNcrs = new List<NcrViewXML>();
+                            RefreshGrid();
+                            return;
+                        }
+
+                        allNcrs = apiResponse.data.Select(iter => new NcrViewXML
+                        {
+                            company_asset_id = iter.company_asset_id,
+                            title = iter.title,
+                            creation_date = iter.creation_date.ToString("yyyy-MM-dd"),
+                            note = iter.note,
+                            image = iter.image,
+                            status = iter.status
+                        }).ToList();
+
+                        // Save to cache
+                        SaveNcrsToCache(allNcrs);
+                        RefreshGrid();
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"An error occurred: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[LoadNcrsFromServer] Exception: {ex}");
+                throw;
             }
             finally
             {
                 IsLoading = false;
-            }*/
+            }
+        }
 
-    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-    string token = Properties.Settings.Default.Token;
-
-    try
-    {
-        using (HttpClient client = new HttpClient())
+        private async Task SyncPendingOfflineNcrs()
         {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            using (var form = new MultipartFormDataContent())
+            try
             {
-                form.Add(new StringContent("getNCRs"), "action");
-
-                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                response.EnsureSuccessStatusCode();
-
-                string json = await response.Content.ReadAsStringAsync();
-
-                if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
-                {
-                    allNcrs = new List<NcrViewXML>();
-                    RefreshGrid();
+                string cachedNcrsAdded = Properties.Settings.Default.CachedNcrsAdded;
+                if (string.IsNullOrEmpty(cachedNcrsAdded))
                     return;
+
+                var pendingNcrs = JsonConvert.DeserializeObject<List<Ncr>>(cachedNcrsAdded);
+                if (pendingNcrs == null || !pendingNcrs.Any())
+                    return;
+
+                System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Found {pendingNcrs.Count} pending NCRs to sync");
+
+                // Ensure these NCRs are in the main cache
+                foreach (var pendingNcr in pendingNcrs)
+                {
+                    // Check if this NCR exists in the loaded data
+                    bool exists = allNcrs.Any(n => 
+                        n.title?.Equals(pendingNcr.Title, StringComparison.OrdinalIgnoreCase) == true);
+                    
+                    if (!exists)
+                    {
+                        // Add the pending NCR to the display
+                        allNcrs.Add(new NcrViewXML
+                        {
+                            company_asset_id = pendingNcr.CompanyAssetId,
+                            title = pendingNcr.Title,
+                            creation_date = pendingNcr.CreationDate,
+                            note = pendingNcr.Note,
+                            status = pendingNcr.Status,
+                            image = pendingNcr.ImagePath
+                        });
+                        
+                        System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Added pending NCR to display: {pendingNcr.Title}");
+                    }
                 }
 
-                NcrApiResponse apiResponse = null;
+                // Update the display
+                RefreshGrid();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Exception: {ex}");
+            }
+        }
+
+        private void MergePendingOfflineNcrs()
+        {
+            try
+            {
+                string cachedNcrsAdded = Properties.Settings.Default.CachedNcrsAdded;
+                if (string.IsNullOrEmpty(cachedNcrsAdded))
+                    return;
+
+                var pendingNcrs = JsonConvert.DeserializeObject<List<Ncr>>(cachedNcrsAdded);
+                if (pendingNcrs == null || !pendingNcrs.Any())
+                    return;
+
+                if (allNcrs == null)
+                    allNcrs = new List<NcrViewXML>();
+
+                foreach (var pendingNcr in pendingNcrs)
+                {
+                    // Check if this NCR already exists
+                    bool exists = allNcrs.Any(n => 
+                        n.title?.Equals(pendingNcr.Title, StringComparison.OrdinalIgnoreCase) == true);
+                    
+                    if (!exists)
+                    {
+                        allNcrs.Add(new NcrViewXML
+                        {
+                            company_asset_id = pendingNcr.CompanyAssetId,
+                            title = pendingNcr.Title,
+                            creation_date = pendingNcr.CreationDate,
+                            note = pendingNcr.Note,
+                            status = pendingNcr.Status,
+                            image = pendingNcr.ImagePath
+                        });
+                        
+                        System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineNcrs] Merged pending NCR: {pendingNcr.Title}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineNcrs] Exception: {ex}");
+            }
+        }
+
+        private void SaveNcrsToCache(List<NcrViewXML> ncrs)
+        {
+            try
+            {
+                string jsonData = JsonConvert.SerializeObject(ncrs);
+                Properties.Settings.Default.CachedNcrs = jsonData;
+                Properties.Settings.Default.Save();
+                
+                System.Diagnostics.Debug.WriteLine($"[SaveNcrsToCache] Saved {ncrs.Count} NCRs to cache");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SaveNcrsToCache] Exception: {ex}");
+                MessageBox.Show($"Failed to save NCRs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void LoadNcrsFromCache()
+        {
+            string cachedData = Properties.Settings.Default.CachedNcrs;
+            if (!string.IsNullOrEmpty(cachedData))
+            {
                 try
                 {
-                    apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
+                    var cachedNcrs = JsonConvert.DeserializeObject<List<NcrViewXML>>(cachedData);
+                    if (cachedNcrs != null)
+                    {
+                        allNcrs = cachedNcrs;
+                        
+                        // Also check for pending offline NCRs
+                        MergePendingOfflineNcrs();
+                        
+                        RefreshGrid();
+                        
+                        System.Diagnostics.Debug.WriteLine($"[LoadNcrsFromCache] Loaded {allNcrs.Count} NCRs from cache");
+                    }
                 }
-                catch (JsonException)
+                catch (Exception ex)
                 {
-                    allNcrs = new List<NcrViewXML>();
-                    RefreshGrid();
-                    return;
+                    System.Diagnostics.Debug.WriteLine($"[LoadNcrsFromCache] Exception: {ex}");
+                    MessageBox.Show($"Failed to load cached NCRs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
-
-                if (apiResponse?.data == null || !apiResponse.data.Any())
-                {
-                    allNcrs = new List<NcrViewXML>();
-                    RefreshGrid();
-                    return;
-                }
-
-                allNcrs = apiResponse.data.Select(iter => new NcrViewXML
-                {
-                    company_asset_id = iter.company_asset_id,
-                    title = iter.title,
-                    creation_date = iter.creation_date,
-                    note = iter.note,
-                    image = iter.image,
-                    status = iter.status
-                }).ToList();
-
-                // Save to cache
-                SaveNcrsToCache(allNcrs);
-
-                RefreshGrid();
             }
-        }
-    }
-    catch (Exception ex)
-    {
-        MessageBox.Show($"Failed to load NCR: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-    }
-    finally
-    {
-        IsLoading = false;
-    }
-}
-
-private void SaveNcrsToCache(List<NcrViewXML> ncrs)
-{
-    try
-    {
-        string jsonData = JsonConvert.SerializeObject(ncrs);
-        Properties.Settings.Default.CachedNcrs = jsonData;
-        Properties.Settings.Default.Save();
-    }
-    catch (Exception ex)
-    {
-        MessageBox.Show($"Failed to save NCRs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-    }
-}
-
-private void LoadNcrsFromCache()
-{
-    string cachedData = Properties.Settings.Default.CachedNcrs;
-    if (!string.IsNullOrEmpty(cachedData))
-    {
-        try
-        {
-            var cachedNcrs = JsonConvert.DeserializeObject<List<NcrViewXML>>(cachedData);
-            if (cachedNcrs != null)
+            else
             {
-                allNcrs = cachedNcrs;
-                RefreshGrid();
+                System.Diagnostics.Debug.WriteLine("[LoadNcrsFromCache] No cached data found");
+                
+                // Still check for pending NCRs
+                allNcrs = new List<NcrViewXML>();
+                MergePendingOfflineNcrs();
+                
+                if (allNcrs.Any())
+                {
+                    RefreshGrid();
+                }
             }
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Failed to load cached NCRs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-}
-
 
         private void RefreshGrid()
         {
@@ -376,18 +486,13 @@ private void LoadNcrsFromCache()
             }
         }
 
-        private void Pagination_PageChanged(object sender, int page)
-        {
-            LoadNcrs(page, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
-        }
-
         private void AddNcr_Click(object sender, RoutedEventArgs e)
         {
             var popup = new AddNcrPopup();
 
             popup.NcrAdded += (s, args) =>
             {
-                LoadNcrs(1, NcrViewModel.SearchText, NcrViewModel.SelectedStatus); 
+                LoadNcrsAsync(); 
                 if (PopupContainer != null)
                 {
                     PopupContainer.Visibility = Visibility.Collapsed;
@@ -443,7 +548,7 @@ private void LoadNcrsFromCache()
                 {
                     // Call your delete logic here, then refresh the list.
                     MessageBox.Show($"NCR '{ncr.Title}' would be deleted.", "Delete NCR", MessageBoxButton.OK, MessageBoxImage.Information);
-                    LoadNcrs(NcrViewModel.CurrentPage, NcrViewModel.SearchText, NcrViewModel.SelectedStatus);
+                    LoadNcrsAsync();
                 }
             }
         }
@@ -452,10 +557,12 @@ private void LoadNcrsFromCache()
         {
             RefreshGrid();
         }
+        
         private void OnFilterButtonClick(object sender, RoutedEventArgs e) 
         {
             FilterPopup.IsOpen = !FilterPopup.IsOpen;
         }
+        
         private void OnPageSizeChanged(object sender, SelectionChangedEventArgs e)
         {
             var comboBox = sender as ComboBox;
@@ -471,6 +578,7 @@ private void LoadNcrsFromCache()
                 }
             }
         }
+        
         private void OnPreviousPageClick(object sender, RoutedEventArgs e)
         {
             if (CanGoToPreviousPage)
@@ -478,6 +586,7 @@ private void LoadNcrsFromCache()
                 CurrentPage--;
             }
         }
+        
         private void OnNextPageClick(object sender, RoutedEventArgs e)
         {
             if (CanGoToNextPage)
