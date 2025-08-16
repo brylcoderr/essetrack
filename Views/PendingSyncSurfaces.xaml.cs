@@ -3,6 +3,7 @@ using Front_essetrack.payload.modelView;
 using Front_essetrack.payload;
 using Front_essetrack.Models;
 using Front_essetrack.Services;
+using Front_essetrack.Views.Shared;  
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -80,6 +81,7 @@ namespace Front_essetrack.Views
     {
         private ObservableCollection<SyncSurfaceViewModel> pendingSurfaces;
         private readonly HttpClient httpClient;
+        private NotificationsPopup notificationsPopup;
 
         public PendingSyncSurfaces()
         {
@@ -126,6 +128,11 @@ namespace Front_essetrack.Views
             try
             {
                 System.Diagnostics.Debug.WriteLine("[PendingSyncSurfaces] Page loaded, starting LoadSurfaces");
+                
+                // Initialize notifications popup reference
+                InitializeNotificationsPopup();
+                
+                // Load surfaces
                 LoadSurfaces();
             }
             catch (Exception ex)
@@ -135,6 +142,49 @@ namespace Front_essetrack.Views
                     "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+         private void InitializeNotificationsPopup()
+        {
+            try
+            {
+                var mainWindow = Application.Current.MainWindow;
+                if (mainWindow != null)
+                {
+                    var mainLayout = FindVisualChild<MainLayout>(mainWindow);
+                    if (mainLayout != null)
+                    {
+                        notificationsPopup = mainLayout.NotificationsPopupControl;
+                        System.Diagnostics.Debug.WriteLine("[PendingSyncSurfaces] NotificationsPopup initialized successfully");
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine("[PendingSyncSurfaces] MainLayout not found");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PendingSyncSurfaces] Failed to initialize notifications: {ex.Message}");
+            }
+        }
+        private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                
+                if (child is T typedChild)
+                    return typedChild;
+
+                var result = FindVisualChild<T>(child);
+                if (result != null)
+                    return result;
+            }
+            
+            return null;
+        }
+
 
         private async void LoadSurfaces()
         {
@@ -339,10 +389,15 @@ namespace Front_essetrack.Views
                     if (result)
                         successCount++;
                     
-                    // Add a small delay between syncs to avoid overwhelming the server
                     await Task.Delay(500);
                 }
             }
+
+            // ADD BATCH NOTIFICATION
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                notificationsPopup?.AddBatchSyncNotification(successCount, totalCount, "surfaces");
+            });
 
             SyncAllButton.IsEnabled = true;
             SyncStatusText.Text = $"Sync completed: {successCount}/{totalCount} surfaces synced successfully.";
@@ -351,8 +406,6 @@ namespace Front_essetrack.Views
             {
                 MessageBox.Show($"All surfaces synced successfully!", "Success", 
                     MessageBoxButton.OK, MessageBoxImage.Information);
-                
-                // Clear the pending list if all synced successfully
                 ClearAllSyncedSurfaces();
             }
             else if (successCount > 0)
@@ -382,9 +435,18 @@ namespace Front_essetrack.Views
                     surfaceViewModel.SyncStatus = "Synced ✓";
                     surfaceViewModel.StatusColor = "#4CAF50"; // Green
                     
-                    // Remove the surface from cached surfaces added since it's now synced
-                    await RemoveSurfaceFromPendingList(surfaceViewModel.OriginalSurface);
+                    // ADD SUCCESS NOTIFICATION
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        notificationsPopup?.AddSyncNotification(
+                            surfaceViewModel.surface_name, 
+                            surfaceViewModel.area_name, 
+                            true,
+                            "Surface"
+                        );
+                    });
                     
+                    await RemoveSurfaceFromPendingList(surfaceViewModel.OriginalSurface);
                     return true;
                 }
                 else
@@ -392,6 +454,18 @@ namespace Front_essetrack.Views
                     surfaceViewModel.SyncStatus = "Failed ✗";
                     surfaceViewModel.StatusColor = "#F44336"; // Red
                     surfaceViewModel.IsSyncEnabled = true;
+                    
+                    // ADD FAILURE NOTIFICATION
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        notificationsPopup?.AddSyncNotification(
+                            surfaceViewModel.surface_name, 
+                            surfaceViewModel.area_name, 
+                            false,
+                            "Surface"
+                        );
+                    });
+                    
                     return false;
                 }
             }
@@ -401,6 +475,18 @@ namespace Front_essetrack.Views
                 surfaceViewModel.SyncStatus = "Error ✗";
                 surfaceViewModel.StatusColor = "#F44336"; // Red
                 surfaceViewModel.IsSyncEnabled = true;
+                
+                // ADD ERROR NOTIFICATION
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    notificationsPopup?.AddSyncNotification(
+                        surfaceViewModel.surface_name, 
+                        surfaceViewModel.area_name, 
+                        false,
+                        "Surface"
+                    );
+                });
+                
                 return false;
             }
         }

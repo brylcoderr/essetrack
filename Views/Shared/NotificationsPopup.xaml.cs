@@ -20,9 +20,6 @@ namespace Front_essetrack.Views.Shared
             Notifications = new ObservableCollection<NotificationItem>();
             UnreadNotifications = new ObservableCollection<NotificationItem>();
             
-            // Add sample notifications for demonstration
-            LoadSampleNotifications();
-            
             // Set data context for binding
             this.DataContext = this;
             
@@ -30,26 +27,125 @@ namespace Front_essetrack.Views.Shared
             NotificationsItemsControl.ItemsSource = Notifications;
         }
 
-        private void LoadSampleNotifications()
+        // UPDATED method to handle different types of items
+        public void AddSyncNotification(string itemTitle, string itemLocation, bool isSuccess, string itemType = "NCR")
         {
-            // Sample avatars
-            string avatarMale = "/Front_essetrack;component/Assets/Avatar_homme.png";
-            string avatarFemale = "/Front_essetrack;component/Assets/Avatar_femme.png";
+            string message;
+            string avatarSource;
+            string timeAgo = "Just now";
             
-            // Add some sample notifications
-            Notifications.Add(new NotificationItem("Geoffrey", "Lorem ipsum dolor sit amet", "7m", avatarMale, false));
-            Notifications.Add(new NotificationItem("Lonnie", "Lorem ipsum dolor sit amet", "4h", avatarMale, true));
-            Notifications.Add(new NotificationItem("Laurence", "Lorem ipsum dolor sit amet", "2h", avatarFemale, false));
-            Notifications.Add(new NotificationItem("Jesse", "Lorem ipsum dolor sit amet", "9h", avatarMale, true));
-            Notifications.Add(new NotificationItem("George", "Lorem ipsum dolor sit amet", "7m", avatarMale, false));
-            Notifications.Add(new NotificationItem("Violet", "Lorem ipsum dolor sit amet", "7m", avatarFemale, true));
-
-            // Add unread notifications
-            foreach (var notification in Notifications)
+            // Format location text based on item type
+            string locationText = "";
+            if (itemType.Equals("NCR", StringComparison.OrdinalIgnoreCase))
             {
-                if (!notification.IsRead)
+                locationText = $"for asset '{itemLocation}'";
+            }
+            else if (itemType.Equals("Surface", StringComparison.OrdinalIgnoreCase))
+            {
+                locationText = $"in area '{itemLocation}'";
+            }
+            else if (itemType.Equals("Area", StringComparison.OrdinalIgnoreCase))
+            {
+                locationText = $"in district '{itemLocation}'";
+            }
+            else if (itemType.Equals("District", StringComparison.OrdinalIgnoreCase))
+            {
+                locationText = $"for client '{itemLocation}'";
+            }
+            else if (itemType.Equals("Asset", StringComparison.OrdinalIgnoreCase))
+            {
+                locationText = !string.IsNullOrEmpty(itemLocation) ? $"(ID: {itemLocation})" : "";
+            }
+            
+            if (isSuccess)
+            {
+                message = $"{itemType} '{itemTitle}' {locationText} synced successfully ✓";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/success.png";
+            }
+            else
+            {
+                message = $"Failed to sync {itemType} '{itemTitle}' {locationText} ✗";
+                avatarSource = "/Front_essetrack;component/Assets/failed.png";
+            }
+            
+            var notification = new NotificationItem(
+                isSuccess ? "Sync Success" : "Sync Failed",
+                message,
+                timeAgo,
+                avatarSource,
+                false // Mark as unread
+            );
+            
+            // Add to the beginning of the list so it appears at the top
+            Notifications.Insert(0, notification);
+            
+            if (!notification.IsRead)
+            {
+                UnreadNotifications.Insert(0, notification);
+            }
+            
+            // Limit notifications to prevent memory issues (keep last 50)
+            while (Notifications.Count > 50)
+            {
+                var lastItem = Notifications[Notifications.Count - 1];
+                Notifications.RemoveAt(Notifications.Count - 1);
+                
+                if (UnreadNotifications.Contains(lastItem))
                 {
-                    UnreadNotifications.Add(notification);
+                    UnreadNotifications.Remove(lastItem);
+                }
+            }
+        }
+
+        
+        public void AddBatchSyncNotification(int successCount, int totalCount, string itemType = "NCRs")
+        {
+            string message;
+            string avatarSource;
+            string timeAgo = "Just now";
+            bool isSuccess = successCount == totalCount;
+            
+            if (isSuccess)
+            {
+                message = $"All {totalCount} {itemType} synced successfully! ✓";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/success.png";
+            }
+            else if (successCount > 0)
+            {
+                message = $"Partial sync: {successCount}/{totalCount} {itemType} synced successfully";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/success.png";
+            }
+            else
+            {
+                message = $"Failed to sync all {totalCount} {itemType} ✗";
+                avatarSource = "/Front_essetrack;component/Assets/failed.png";
+            }
+            
+            var notification = new NotificationItem(
+                "Batch Sync",
+                message,
+                timeAgo,
+                avatarSource,
+                false
+            );
+            
+            Notifications.Insert(0, notification);
+            UnreadNotifications.Insert(0, notification);
+        }
+
+        // Clear all sync notifications
+        public void ClearSyncNotifications()
+        {
+            for (int i = Notifications.Count - 1; i >= 0; i--)
+            {
+                if (Notifications[i].UserName.Contains("Sync"))
+                {
+                    var item = Notifications[i];
+                    Notifications.RemoveAt(i);
+                    if (UnreadNotifications.Contains(item))
+                    {
+                        UnreadNotifications.Remove(item);
+                    }
                 }
             }
         }
@@ -132,4 +228,4 @@ namespace Front_essetrack.Views.Shared
             IsRead = isRead;
         }
     }
-} 
+}

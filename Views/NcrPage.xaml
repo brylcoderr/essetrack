@@ -252,7 +252,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <!-- Assets -->
-                                <DataGridTextColumn Header="Assets" Binding="{Binding company_asset_id}" Width="*">
+                                <DataGridTextColumn Header="Assets" Binding="{Binding asset_equipment_id}" Width="*">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Padding" Value="16,0"/>
