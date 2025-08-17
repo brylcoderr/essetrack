@@ -470,7 +470,7 @@ private void LoadDatafromCache()
             popup.AssetAdded += (s, asset) =>
             {
                 // Check if an asset with the same Equipment ID already exists
-                var assetExists = _allAssetViewModels.Any(a =>
+                var assetExists = _allAssetViewModels.Any(a =>a!.EquipmentId != null &&
                     a.EquipmentId.Equals(asset.EquipmentId, StringComparison.OrdinalIgnoreCase));
 
                 if (assetExists)
@@ -480,7 +480,7 @@ private void LoadDatafromCache()
                 }
 
                 // Check if this client already has an asset with this Equipment ID
-                var clientAssetExists = _allAssetViewModels.Any(a =>
+                var clientAssetExists = _allAssetViewModels.Any(a => a!.Client != null &&
                     a.Client.Equals(asset.Client, StringComparison.OrdinalIgnoreCase) &&
                     a.EquipmentId.Equals(asset.EquipmentId, StringComparison.OrdinalIgnoreCase));
 

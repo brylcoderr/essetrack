@@ -13,6 +13,8 @@ using Front_essetrack.payload.modelView;
 using Newtonsoft.Json;
 using Front_essetrack.Controls;
 using Front_essetrack.Models;
+using System.Diagnostics;
+using System.Threading.Tasks;
 
 namespace Front_essetrack.Views
 {
@@ -106,13 +108,12 @@ namespace Front_essetrack.Views
                 OnPropertyChanged(nameof(AllAssetTypes));
             }
         }
-
         public AddAssetsPopup(IEnumerable<ClientApi> clients, IEnumerable<string> statuses, IEnumerable<SurfaceApi> surfaces, IEnumerable<AssetTypeApi> assetTypes)
         {
             InitializeComponent();
             DataContext = this;
             this.Loaded += AddAssetsPopup_Loaded;
-            InspectionTypes = new ObservableCollection<string> { "VE", "VI", "UT", "MT", "PT", "INVENTORY" };
+            InspectionTypes = new ObservableCollection<string> { "ve", "vi", "ut", "mt", "pt", "inventory" };
             getAssetType();
             getClients();
             getSurfaces();
@@ -121,17 +122,32 @@ namespace Front_essetrack.Views
 
         private void InitializeInspectionTypeComboBox()
         {
-            if (InspectionTypeField != null)
+            try
             {
-                InspectionTypeField.SetItems(InspectionTypes);
+                if (InspectionTypeField != null)
+                {
+                    InspectionTypeField.SetItems(InspectionTypes);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error initializing inspection type combo: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
         private void AddAssetsPopup_Loaded(object sender, RoutedEventArgs e)
         {
-            MainScrollViewer?.ScrollToVerticalOffset(0);
-            InitializeInspectionTypeComboBox();
+            try
+            {
+                MainScrollViewer?.ScrollToVerticalOffset(0);
+                InitializeInspectionTypeComboBox();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error in popup loaded: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
+
 
         public string Client
         {
@@ -183,7 +199,7 @@ namespace Front_essetrack.Views
             set
             {
                 _surface = value;
-                OnPropertyChanged(nameof(AssetType));
+                OnPropertyChanged(nameof(Surface));
                 OnPropertyChanged(nameof(CanAdd));
             }
         }
@@ -361,6 +377,7 @@ namespace Front_essetrack.Views
                             !string.IsNullOrWhiteSpace(AssetType) &&
                             !string.IsNullOrWhiteSpace(Status);
 
+
         private async void OnAddClick(object sender, RoutedEventArgs e)
         {
             await AddAssetInternal(resetForm: false, closePopup: true);
@@ -373,282 +390,427 @@ namespace Front_essetrack.Views
 
         private async Task AddAssetInternal(bool resetForm, bool closePopup)
         {
-            var selectedClient = clientCombobox.SelectedItem as ComboBoxItem; // must be required
-            var selectAssetType = assettypeCombobox.SelectedItem as ComboBoxItem;// must be required
-            var selectedStatuses = statusesCombobox.SelectedItem as ComboBoxItem;// must be required
-            var selectedSurface = surfaceCombobox.SelectedItem as ComboBoxItem;// must be required
-            var equipmentID = equipmentIDField.Text.Trim();// must be required
-            var lastInspectionDt = LastInspectionDatePicker.Text.Trim();
-            var nextInspectionDt = NextInspectionDatePicker.Text.Trim();
-            var inspectionObservation = InspectionObservationField?.Text?.Trim() ?? "";
-            var inspectionRecommendation = InspectionRecommendationField.Text.Trim();
-            var selectedInspectionTypes = InspectionTypeField?.SelectedItems?.Cast<string>().ToList() ?? new List<string>();
-            string inspectionTypeJson = JsonConvert.SerializeObject(selectedInspectionTypes);
-
-
-            var facility = FacilityField.Text.Trim();
-            var dh = DHField.Text.Trim();
-            var serialNumber = SerialNumberField.Text.Trim();
-            var crn = CRNField.Text.Trim();
-            var nationalBoard = NationalBoardField.Text.Trim();
-            var equipDescription = EquipmentDescriptionField.Text.Trim();
-            var equipCategory = EquipmentCategoryField.Text.Trim();
-            var manufacturer = ManufacturerField.Text.Trim();
-            var dateBuilt = DateBuiltPicker.Text.Trim();
-            var mwap = MawpField.Text.Trim();
-            var anumber = ANumberField.Text.Trim();
-            var service = SerivceField.Text.Trim();
-            MessageBox.Show("inspection type : " + inspectionTypeJson + " \n Client : " + selectedClient.Content.ToString());
-            bool IsEmpty(string value) => string.IsNullOrWhiteSpace(value);
-
-            if (
-                IsEmpty(equipmentID) ||
-                IsEmpty(selectedClient.Content.ToString()) ||
-                IsEmpty(selectAssetType.Content.ToString()) ||
-                IsEmpty(selectedStatuses.Content.ToString()) ||
-                IsEmpty(selectedSurface.Content.ToString())
-                )
+            try
             {
-                MessageBox.Show("Please fill in all required fields.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                // Validate required fields with null checks
+                if (clientCombobox?.SelectedItem is not ComboBoxItem selectedClient)
+                {
+                    MessageBox.Show("Please select a client.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (assettypeCombobox?.SelectedItem is not ComboBoxItem selectAssetType)
+                {
+                    MessageBox.Show("Please select an asset type.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (statusesCombobox?.SelectedItem is not ComboBoxItem selectedStatuses)
+                {
+                    MessageBox.Show("Please select a status.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (surfaceCombobox?.SelectedItem is not ComboBoxItem selectedSurface)
+                {
+                    MessageBox.Show("Please select a surface.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var equipmentID = equipmentIDField?.Text?.Trim();
+                if (string.IsNullOrWhiteSpace(equipmentID))
+                {
+                    MessageBox.Show("Equipment ID is required.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                // Extract IDs directly from the ComboBox tags - this is the fix!
+                string clientId = selectedClient.Tag?.ToString() ?? string.Empty;
+                string assetTypeId = selectAssetType.Tag?.ToString() ?? string.Empty;
+                string surfaceId = selectedSurface.Tag?.ToString() ?? string.Empty;
+                string statusValue = selectedStatuses.Content?.ToString() ?? string.Empty;
+
+                // Validate that we have valid IDs
+                if (string.IsNullOrEmpty(clientId) || clientId == "0")
+                {
+                    MessageBox.Show("Invalid client ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(assetTypeId) || assetTypeId == "0")
+                {
+                    MessageBox.Show("Invalid asset type ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(surfaceId) || surfaceId == "0")
+                {
+                    MessageBox.Show("Invalid surface ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // Find the objects for display names (optional, just for the view model)
+                var client = this.Clients?.FirstOrDefault(c => c?.id.ToString() == clientId);
+                var assetType = this.assetTypeApis?.FirstOrDefault(c => c?.id.ToString() == assetTypeId);
+                var surface = this.Surfaces?.FirstOrDefault(c => c?.id.ToString() == surfaceId);
+                // Handle dates safely
+                var lastInspectionDt = LastInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
+                var nextInspectionDt = NextInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
+                var dateBuilt = DateBuiltPicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
+                // Handle inspection types safely
+                var selectedInspectionTypes = new List<string>();
+                try
+                {
+                    selectedInspectionTypes = InspectionTypeField?.SelectedItems?.Cast<string>().ToList() ?? new List<string>();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Warning: Could not get inspection types: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                string inspectionTypeJson = JsonConvert.SerializeObject(selectedInspectionTypes);
+                // Create asset with the actual IDs from the ComboBox tags
+                var asset = new Asset
+                {
+                    Client = clientId?.ToString() ?? "",  // Use the extracted ID
+                    Surface = surfaceId?.ToString() ?? "", // Use the extracted ID
+                    EquipmentId = equipmentID?.ToString() ?? "",
+                    AssetType = assetTypeId?.ToString() ?? "", // Use the extracted ID
+                    LastInspectionDate = lastInspectionDt,
+                    NextInspectionDate = nextInspectionDt,
+                    inspection_observation = InspectionObservationField?.Text?.Trim() ?? "",
+                    inspection_recommendation = InspectionRecommendationField?.Text?.Trim() ?? "",
+                    InspectionType = inspectionTypeJson,
+                    Facility = FacilityField?.Text?.Trim() ?? "",
+                    DH = DHField?.Text?.Trim() ?? "",
+                    SerialNumber = SerialNumberField?.Text?.Trim() ?? "",
+                    CRN = CRNField?.Text?.Trim() ?? "",
+                    NationalBoard = NationalBoardField?.Text?.Trim() ?? "",
+                    EquipmentDescription = EquipmentDescriptionField?.Text?.Trim() ?? "",
+                    EquipmentCategory = EquipmentCategoryField?.Text?.Trim() ?? "",
+                    Manufacturer = ManufacturerField?.Text?.Trim() ?? "",
+                    DateBuilt = dateBuilt,
+                    Manway = MawpField?.Text?.Trim() ?? "",
+                    ANumber = ANumberField?.Text?.Trim() ?? "",
+                    Service = SerivceField?.Text?.Trim() ?? "",
+                    Status = statusValue // Use the extracted status
+                };
+                // Try to add asset to server first
+                bool serverSuccess = await AddAssetToServerAsync(asset);
+                if (!serverSuccess)
+                {
+                    MessageBox.Show("Failed to add asset to server. Operation cancelled.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+                // Only create and raise the view model if server call succeeded
+                var assetViewModel = new AssetViewModel
+                {
+                    Client = client?.name ?? selectedClient?.Content?.ToString() ?? "",
+                    EquipmentId = asset.EquipmentId,
+                    AssetType = assetType?.title ?? selectAssetType?.Content?.ToString() ?? "",
+                    last_inspection_date = LastInspectionDatePicker?.SelectedDate.HasValue == true
+                        ? DateOnly.FromDateTime(LastInspectionDatePicker.SelectedDate.Value)
+                        : null,
+                    next_inspection_date = NextInspectionDatePicker?.SelectedDate.HasValue == true
+                        ? DateOnly.FromDateTime(NextInspectionDatePicker.SelectedDate.Value)
+                        : null,
+                    Facility = asset.Facility,
+                    Surface = surface?.surface_name ?? selectedSurface?.Content?.ToString() ?? "",
+                    DH = asset.DH,
+                    SerialNumber = asset.SerialNumber,
+                    CRN = asset.CRN,
+                    NationalBoard = asset.NationalBoard,
+                    EquipmentDescription = asset.EquipmentDescription,
+                    EquipmentCategory = asset.EquipmentCategory,
+                    Manufacturer = asset.Manufacturer,
+                    DateBuilt = dateBuilt,
+                    Manway = asset.Manway,
+                    ANumber = asset.ANumber,
+                    Service = asset.Service,
+                    Status = asset.Status,
+                    InspectionType = asset.InspectionType
+                };
+
+                // Notify success
+                AssetAdded?.Invoke(this, assetViewModel);
+                MessageBox.Show("Asset added successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                if (closePopup)
+                    PopupClosed?.Invoke(this, EventArgs.Empty);
+
+                if (resetForm)
+                    ResetForm();
             }
-            var client = this.Clients.FirstOrDefault(c => c.name == selectedClient?.Content.ToString())!;
-            var assetType = this.assetTypeApis.FirstOrDefault(c => c.title == selectAssetType?.Content.ToString())!;
-            var status = AllStatuses.FirstOrDefault(s => s == selectedStatuses?.Content.ToString());
-            var surface = this.Surfaces.FirstOrDefault(c => c.surface_name == selectedSurface?.Content.ToString())!;
-            var asset = new Asset
+            catch (Exception ex)
             {
-                Client = client.id.ToString(),
-                Surface = surface.id.ToString(),
-                EquipmentId = equipmentID,
-                AssetType = assetType.ToString(),
-                LastInspectionDate = lastInspectionDt,
-                NextInspectionDate = nextInspectionDt,
-                inspection_observation = inspectionObservation,
-                inspection_recommendation = inspectionRecommendation,
-                InspectionType = inspectionTypeJson ?? "",
-                Facility = facility ?? "",
-                DH = dh ?? "",
-                SerialNumber = serialNumber ?? "",
-                CRN = crn ?? "",
-                NationalBoard = nationalBoard ?? "",
-                EquipmentDescription = equipDescription ?? "",
-                EquipmentCategory = equipCategory ?? "",
-                Manufacturer = manufacturer ?? "",
-                DateBuilt = dateBuilt,
-                Manway = mwap ?? "",
-                ANumber = anumber ?? "",
-                Service = service,
-                Status = selectedStatuses?.Content.ToString(),
-            };
-            await AddAssetToServerAsync(asset);
-            var assetViewModel = new Front_essetrack.payload.modelView.AssetViewModel
+                MessageBox.Show($"Error in AddAssetInternal: {ex.Message}\n\nStack Trace: {ex.StackTrace}", "Critical Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void ResetForm()
+        {
+            try
             {
-                Client = asset.Client,
-                EquipmentId = asset.EquipmentId,
-                AssetType = asset.AssetType,
-                last_inspection_date = Front_essetrack.Views.AssetsPage.ParseDate(asset.LastInspectionDate),
-                next_inspection_date = Front_essetrack.Views.AssetsPage.ParseDate(asset.NextInspectionDate),
-                Facility = asset.Facility,
-                Surface = asset.Surface,
-                DH = asset.DH,
-                SerialNumber = asset.SerialNumber,
-                CRN = asset.CRN,
-                NationalBoard = asset.NationalBoard,
-                EquipmentDescription = asset.EquipmentDescription,
-                EquipmentCategory = asset.EquipmentCategory,
-                Manufacturer = asset.Manufacturer,
-                DateBuilt = asset.DateBuilt,
-                Manway = asset.Manway,
-                ANumber = asset.ANumber,
-                Service = asset.Service,
-                Status = asset.Status,
-                InspectionType = asset.InspectionType
-            };
-            AssetAdded?.Invoke(this, assetViewModel);
-            if (closePopup)
-                PopupClosed?.Invoke(this, EventArgs.Empty);
-            if (resetForm)
+                if (clientCombobox != null) clientCombobox.SelectedIndex = -1;
+                if (equipmentIDField != null) equipmentIDField.Text = string.Empty;
+                if (assettypeCombobox != null) assettypeCombobox.SelectedIndex = -1;
+                if (LastInspectionDatePicker != null) LastInspectionDatePicker.SelectedDate = null;
+                if (NextInspectionDatePicker != null) NextInspectionDatePicker.SelectedDate = null;
+                if (InspectionObservationField != null) InspectionObservationField.Text = string.Empty;
+                if (InspectionRecommendationField != null) InspectionRecommendationField.Text = string.Empty;
+                if (InspectionTypeField != null) InspectionTypeField.ClearSelection();
+                if (FacilityField != null) FacilityField.Text = string.Empty;
+                if (DHField != null) DHField.Text = string.Empty;
+                if (SerialNumberField != null) SerialNumberField.Text = string.Empty;
+                if (CRNField != null) CRNField.Text = string.Empty;
+                if (NationalBoardField != null) NationalBoardField.Text = string.Empty;
+                if (EquipmentDescriptionField != null) EquipmentDescriptionField.Text = string.Empty;
+                if (EquipmentCategoryField != null) EquipmentCategoryField.Text = string.Empty;
+                if (ManufacturerField != null) ManufacturerField.Text = string.Empty;
+                if (DateBuiltPicker != null) DateBuiltPicker.SelectedDate = null;
+                if (MawpField != null) MawpField.Text = string.Empty;
+                if (ANumberField != null) ANumberField.Text = string.Empty;
+                if (SerivceField != null) SerivceField.Text = string.Empty;
+                if (statusesCombobox != null) statusesCombobox.SelectedIndex = -1;
+                if (surfaceCombobox != null) surfaceCombobox.SelectedIndex = -1;
+            }
+            catch (Exception ex)
             {
-                clientCombobox.SelectedIndex = 0;
-                equipmentIDField.Text = string.Empty;
-                assettypeCombobox.SelectedIndex = 0;
-                LastInspectionDatePicker.SelectedDate = null;
-                NextInspectionDatePicker.SelectedDate = null;
-                InspectionObservationField.Text = string.Empty;
-                InspectionRecommendationField.Text = string.Empty;
-                InspectionTypeField.ClearSelection();
-                FacilityField.Text = string.Empty;
-                DHField.Text = string.Empty;
-                SerialNumberField.Text = string.Empty;
-                CRNField.Text = string.Empty;
-                NationalBoardField.Text = string.Empty;
-                EquipmentDescriptionField.Text = string.Empty;
-                EquipmentCategoryField.Text = string.Empty;
-                ManufacturerField.Text = string.Empty;
-                DateBuiltPicker.SelectedDate = null;
-                MawpField.Text = string.Empty;
-                ANumberField.Text = string.Empty;
-                SerivceField.Text = string.Empty;
-                statusesCombobox.SelectedIndex = 0;
+                MessageBox.Show($"Error resetting form: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
         private void OnCancelClick(object sender, RoutedEventArgs e)
         {
-            PopupClosed?.Invoke(this, EventArgs.Empty);
+            try
+            {
+                PopupClosed?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error in cancel click: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private void OnBorderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (Parent is UIElement parent)
+            try
             {
-                Window.GetWindow(parent)?.DragMove();
+                if (Parent is UIElement parent)
+                {
+                    Window.GetWindow(parent)?.DragMove();
+                }
+            }
+            catch (Exception ex)
+            {
+                // Silently handle drag move errors
+                Debug.WriteLine($"Error in drag move: {ex.Message}");
             }
         }
 
         private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            // Désactivé : ne force plus aucun scroll automatique
+            // Disabled: no automatic scrolling
         }
 
         protected virtual void OnPropertyChanged(string propertyName)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            try
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error in OnPropertyChanged: {ex.Message}");
+            }
         }
-        private async Task AddAssetToServerAsync(Asset asset)
+
+        private async Task<bool> AddAssetToServerAsync(Asset asset)
         {
             string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
+            string token = "";
+            try
+            {
+                token = Properties.Settings.Default.Token;
+                if (string.IsNullOrEmpty(token))
+                {
+                    MessageBox.Show("Authentication token is missing. Please login again.", "Authentication Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error getting token: {ex.Message}", "Authentication Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
 
             try
             {
                 using (HttpClient client = new HttpClient())
                 {
+                    // Set timeout
+                    client.Timeout = TimeSpan.FromMinutes(2);
                     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("add_asset"), "action");
-                        form.Add(new StringContent(asset.Client.ToString()), "client_id");
-                        form.Add(new StringContent(asset.EquipmentId.ToString()), "equipment_id");
-                        form.Add(new StringContent(asset.Surface.ToString()), "surface_id");
-                        form.Add(new StringContent(asset.AssetType.ToString()), "asset_type_id");
-                        form.Add(new StringContent(asset.LastInspectionDate.ToString()), "last_inspection_date");
-                        form.Add(new StringContent(asset.NextInspectionDate.ToString()), "next_inspection_date");
-                        form.Add(new StringContent(asset.inspection_observation.ToString()), "inspection_observation");
-                        form.Add(new StringContent(asset.inspection_recommendation.ToString()), "inspection_recommendation");
-                        form.Add(new StringContent(asset.InspectionType.ToString()), "inspection_type");
-                        form.Add(new StringContent(asset.Facility.ToString()), "facility");
-                        form.Add(new StringContent(asset.DH.ToString()), "dh");
-                        form.Add(new StringContent(asset.SerialNumber.ToString()), "serial_number");
-                        form.Add(new StringContent(asset.CRN.ToString()), "crn");
-                        form.Add(new StringContent(asset.NationalBoard.ToString()), "national_board");
-                        form.Add(new StringContent(asset.EquipmentDescription.ToString()), "equipement_description");
-                        form.Add(new StringContent(asset.EquipmentCategory.ToString()), "equipement_category");
-                        form.Add(new StringContent(asset.Manufacturer.ToString()), "manufacturer");
-                        form.Add(new StringContent(asset.DateBuilt.ToString()), "date_built");
-                        form.Add(new StringContent(asset.Manway.ToString()), "manway");
-                        form.Add(new StringContent(asset.ANumber.ToString()), "a_number");
-                        form.Add(new StringContent(asset.Status.ToString()), "status");
-                        form.Add(new StringContent(asset.Service.ToString()), "service");
-
+                        // Create a dictionary to show what we're sending
+                        var formData = new Dictionary<string, string>
+                        {
+                            ["action"] = "add_asset",
+                            ["client_id"] = asset.Client ?? "",
+                            ["equipment_id"] = asset.EquipmentId ?? "",
+                            ["surface_id"] = asset.Surface ?? "",
+                            ["asset_type_id"] = asset.AssetType ?? "",
+                            ["last_inspection_date"] = asset.LastInspectionDate ?? "",
+                            ["next_inspection_date"] = asset.NextInspectionDate ?? "",
+                            ["date_built"] = asset.DateBuilt ?? "",
+                            ["inspection_observation"] = asset.inspection_observation ?? "",
+                            ["inspection_recommendation"] = asset.inspection_recommendation ?? "",
+                            ["inspection_type"] = asset.InspectionType ?? "",
+                            ["facility"] = asset.Facility ?? "",
+                            ["dh"] = asset.DH ?? "",
+                            ["serial_number"] = asset.SerialNumber ?? "",
+                            ["crn"] = asset.CRN ?? "",
+                            ["national_board"] = asset.NationalBoard ?? "",
+                            ["equipement_description"] = asset.EquipmentDescription ?? "",
+                            ["equipement_category"] = asset.EquipmentCategory ?? "",
+                            ["manufacturer"] = asset.Manufacturer ?? "",
+                            ["manway"] = asset.Manway ?? "",
+                            ["a_number"] = asset.ANumber ?? "",
+                            ["status"] = asset.Status ?? "",
+                            ["service"] = asset.Service ?? ""
+                        };
+                        // Show what data we're sending
+                        string debugData = string.Join("\n", formData.Select(kvp => $"{kvp.Key}: {kvp.Value}"));
+                        // Add all form content
+                        foreach (var kvp in formData)
+                        {
+                            form.Add(new StringContent(kvp.Value), kvp.Key);
+                        }
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
+                        string responseContent = await response.Content.ReadAsStringAsync();
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            MessageBox.Show($"Server returned error status: {response.StatusCode}\nResponse: {responseContent}", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return false;
+                        }
+                        try
+                        {
+                            var apiResponse = JsonConvert.DeserializeObject<dynamic>(responseContent);
 
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        MessageBox.Show("asset added successfully to the server!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                            if (apiResponse == null)
+                            {
+                                MessageBox.Show("Server returned empty or invalid JSON response", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                                return false;
+                            }
+                            //check if the response indicates success message from the server is "Company asset created successfully."
+                            if (apiResponse.status == 0 && apiResponse.data != null && apiResponse.data.message == "Company asset created successfully." && apiResponse.data.data != null)
+                            {
+                                return true;
+                            }
+                            else
+                            {
+                                string errorMessage = apiResponse.data?.message?.ToString() ?? "Unknown error occurred";
+                                MessageBox.Show($"Failed to add asset: {errorMessage}", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                                return false;
+                            }
+                        }
+                        catch (JsonException jsonEx)
+                        {
+                            MessageBox.Show($"Error parsing server response: {jsonEx.Message}\nResponse: {responseContent}", "Parse Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return false;
+                        }
                     }
                 }
             }
+            catch (HttpRequestException httpEx)
+            {
+                MessageBox.Show($"Network error: {httpEx.Message}", "Network Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+            catch (TaskCanceledException tcEx)
+            {
+                MessageBox.Show($"Request timeout: {tcEx.Message}", "Timeout Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to add asset to the server: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Unexpected error sending to server: {ex.Message}\n\nStack Trace: {ex.StackTrace}", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
             }
         }
-        public async void getClients()
+        private void ClientComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
             try
             {
-                using (HttpClient client = new HttpClient())
+                if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                    using (var form = new MultipartFormDataContent())
-                    {
-                        form.Add(new StringContent("getAllClientsbyCompanyID"), "action");
-
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        var clientResponse = JsonConvert.DeserializeObject<ClientResponseApi>(json);
-
-                        if (clientResponse.data == null || !clientResponse.data.Any())
-                        {
-                            MessageBox.Show($"No clients found. Server message: {clientResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                            return;
-                        }
-
-                        foreach (var iter in clientResponse.data)
-                        {
-                            this.Clients.Add(iter);
-                            clientCombobox.Items.Add(new ComboBoxItem { Content = iter.name });
-                        }
-
-                    }
+                    Client = selectedItem.Content?.ToString() ?? "";
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Error in ClientComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
-        public async void getSurfaces()
+
+        private void AssetTypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
             try
             {
-                using (HttpClient client = new HttpClient())
+                if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                    using (var form = new MultipartFormDataContent())
-                    {
-                        form.Add(new StringContent("getAllSurfaces"), "action");
-
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        var surfaceResponse = JsonConvert.DeserializeObject<SurfaceApiResponse>(json);
-
-                        if (surfaceResponse.data == null || !surfaceResponse.data.Any())
-                        {
-                            MessageBox.Show($"No clients found. Server message: {surfaceResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                            return;
-                        }
-                        foreach (var iter in surfaceResponse.data)
-                        {
-
-                            this.Surfaces.Add(iter);
-                            surfaceCombobox.Items.Add(new ComboBoxItem { Content = iter.surface_name });
-                        }
-                    }
+                    AssetType = selectedItem.Content?.ToString() ?? "";
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Error in AssetTypeComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
-
         }
+
+        private void StatusComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            try
+            {
+                if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
+                {
+                    Status = selectedItem.Content?.ToString() ?? "";
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error in StatusComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void SurfaceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            try
+            {
+                if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
+                {
+                    Surface = selectedItem.Content?.ToString() ?? "";
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error in SurfaceComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void EquipmentIdTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            try
+            {
+                if (sender is TextBox textBox)
+                {
+                    EquipmentId = textBox.Text;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error in EquipmentIdTextBox_TextChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         public async void getAssetType()
         {
             string apiUrl = "https://app.essetrack.com/report/apis/index.php";
@@ -680,7 +842,7 @@ namespace Front_essetrack.Views
                         {
 
                             this.assetTypeApis.Add(iter);
-                            assettypeCombobox.Items.Add(new ComboBoxItem { Content = iter.title });
+                            assettypeCombobox.Items.Add(new ComboBoxItem { Content = iter.title, Tag = iter.id });
                         }
                     }
                 }
@@ -690,14 +852,95 @@ namespace Front_essetrack.Views
                 MessageBox.Show($"Failed to load Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
+        public async void getClients()
+        {
+            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+            string token = Properties.Settings.Default.Token;
+            try
+            {
+                using (HttpClient client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                    using (var form = new MultipartFormDataContent())
+                    {
+                        form.Add(new StringContent("getAllClientsbyCompanyID"), "action");
+
+                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                        response.EnsureSuccessStatusCode();
+
+                        string json = await response.Content.ReadAsStringAsync();
+
+                        var clientResponse = JsonConvert.DeserializeObject<ClientResponseApi>(json);
+
+                        if (clientResponse.data == null || !clientResponse.data.Any())
+                        {
+                            MessageBox.Show($"No clients found. Server message: {clientResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                            return;
+                        }
+
+                        foreach (var iter in clientResponse.data)
+                        {
+                            this.Clients.Add(iter);
+                            clientCombobox.Items.Add(new ComboBoxItem { Content = iter.name, Tag = iter.id });
+                        }
+
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        public async void getSurfaces()
+        {
+            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+            string token = Properties.Settings.Default.Token;
+            try
+            {
+                using (HttpClient client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                    using (var form = new MultipartFormDataContent())
+                    {
+                        form.Add(new StringContent("getAllSurfaces"), "action");
+
+                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                        response.EnsureSuccessStatusCode();
+
+                        string json = await response.Content.ReadAsStringAsync();
+
+                        var surfaceResponse = JsonConvert.DeserializeObject<SurfaceApiResponse>(json);
+
+                        if (surfaceResponse.data == null || !surfaceResponse.data.Any())
+                        {
+                            MessageBox.Show($"No clients found. Server message: {surfaceResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                            return;
+                        }
+                        foreach (var iter in surfaceResponse.data)
+                        {
+
+                            this.Surfaces.Add(iter);
+                            surfaceCombobox.Items.Add(new ComboBoxItem { Content = iter.surface_name, Tag = iter.id });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+
+        }
         public void setStatus()
         {
             statusesCombobox.Items.Add(new ComboBoxItem { Content = "in-service" });
             statusesCombobox.Items.Add(new ComboBoxItem { Content = "out-of-service" });
             statusesCombobox.Items.Add(new ComboBoxItem { Content = "disconnected" });
-        }
-        private void ClientComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
         }
     }
 
