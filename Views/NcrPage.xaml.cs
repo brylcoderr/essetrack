@@ -164,128 +164,158 @@ namespace Front_essetrack.Views
             }
         }
 
-        private async Task LoadNcrsFromServer()
+       private async Task LoadNcrsFromServer()
+{
+    IsLoading = true;
+
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+
+    try
+    {
+        using (HttpClient client = new HttpClient())
         {
-            IsLoading = true;
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            string apiUrl = "https://app.essetrack.com/report/apis/index.php";
-            string token = Properties.Settings.Default.Token;
-
-            try
+            // First, get all assets to create mapping
+            Dictionary<int, string> assetIdToEquipmentIdMap = new Dictionary<int, string>();
+            
+            using (var assetForm = new MultipartFormDataContent())
             {
-                using (HttpClient client = new HttpClient())
+                assetForm.Add(new StringContent("getAllAssetsbyCompanyID"), "action");
+                HttpResponseMessage assetResponse = await client.PostAsync(apiUrl, assetForm);
+                
+                if (assetResponse.IsSuccessStatusCode)
                 {
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-                    using (var form = new MultipartFormDataContent())
-                    {
-                        form.Add(new StringContent("getNCRs"), "action");
-
-                        HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-
-                        string json = await response.Content.ReadAsStringAsync();
-
-                        if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
-                        {
-                            allNcrs = new List<NcrViewXML>();
-                            RefreshGrid();
-                            return;
-                        }
-
-                        NcrApiResponse apiResponse = null;
-                        try
-                        {
-                            apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
-                        }
-                        catch (JsonException)
-                        {
-                            allNcrs = new List<NcrViewXML>();
-                            RefreshGrid();
-                            return;
-                        }
-
-                        if (apiResponse?.data == null || !apiResponse.data.Any())
-                        {
-                            allNcrs = new List<NcrViewXML>();
-                            RefreshGrid();
-                            return;
-                        }
-
-                        allNcrs = apiResponse.data.Select(iter => new NcrViewXML
-                        {
-                            company_asset_id = iter.company_asset_id,
-                            title = iter.title,
-                            creation_date = iter.creation_date.ToString("yyyy-MM-dd"),
-                            note = iter.note,
-                            image = iter.image,
-                            status = iter.status
-                        }).ToList();
-
-                        // Save to cache
-                        SaveNcrsToCache(allNcrs);
-                        RefreshGrid();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[LoadNcrsFromServer] Exception: {ex}");
-                throw;
-            }
-            finally
-            {
-                IsLoading = false;
-            }
-        }
-
-        private async Task SyncPendingOfflineNcrs()
-        {
-            try
-            {
-                string cachedNcrsAdded = Properties.Settings.Default.CachedNcrsAdded;
-                if (string.IsNullOrEmpty(cachedNcrsAdded))
-                    return;
-
-                var pendingNcrs = JsonConvert.DeserializeObject<List<Ncr>>(cachedNcrsAdded);
-                if (pendingNcrs == null || !pendingNcrs.Any())
-                    return;
-
-                System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Found {pendingNcrs.Count} pending NCRs to sync");
-
-                // Ensure these NCRs are in the main cache
-                foreach (var pendingNcr in pendingNcrs)
-                {
-                    // Check if this NCR exists in the loaded data
-                    bool exists = allNcrs.Any(n => 
-                        n.title?.Equals(pendingNcr.Title, StringComparison.OrdinalIgnoreCase) == true);
+                    string assetJson = await assetResponse.Content.ReadAsStringAsync();
+                    var assetApiResponse = JsonConvert.DeserializeObject<AssetResponse>(assetJson);
                     
-                    if (!exists)
+                    if (assetApiResponse?.data != null)
                     {
-                        // Add the pending NCR to the display
-                        allNcrs.Add(new NcrViewXML
+                        foreach (var asset in assetApiResponse.data)
                         {
-                            company_asset_id = pendingNcr.CompanyAssetId,
-                            title = pendingNcr.Title,
-                            creation_date = pendingNcr.CreationDate,
-                            note = pendingNcr.Note,
-                            status = pendingNcr.Status,
-                            image = pendingNcr.ImagePath
-                        });
-                        
-                        System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Added pending NCR to display: {pendingNcr.Title}");
+                            assetIdToEquipmentIdMap[asset.id.Value] = asset?.equipment_id;
+
+                        }
                     }
                 }
+            }
 
-                // Update the display
+            // Now get NCRs
+            using (var form = new MultipartFormDataContent())
+            {
+                form.Add(new StringContent("getNCRs"), "action");
+
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                response.EnsureSuccessStatusCode();
+
+                string json = await response.Content.ReadAsStringAsync();
+
+                if (json.Trim().Equals("No Data Found", StringComparison.OrdinalIgnoreCase))
+                {
+                    allNcrs = new List<NcrViewXML>();
+                    RefreshGrid();
+                    return;
+                }
+
+                NcrApiResponse apiResponse = null;
+                try
+                {
+                    apiResponse = JsonConvert.DeserializeObject<NcrApiResponse>(json);
+                }
+                catch (JsonException)
+                {
+                    allNcrs = new List<NcrViewXML>();
+                    RefreshGrid();
+                    return;
+                }
+
+                if (apiResponse?.data == null || !apiResponse.data.Any())
+                {
+                    allNcrs = new List<NcrViewXML>();
+                    RefreshGrid();
+                    return;
+                }
+
+                allNcrs = apiResponse.data.Select(iter => {
+    string equipmentId = "";
+    if (iter.company_asset_id.HasValue && assetIdToEquipmentIdMap.ContainsKey(iter.company_asset_id.Value))
+    {
+        equipmentId = assetIdToEquipmentIdMap[iter.company_asset_id.Value];
+    }
+    else
+    {
+        equipmentId = iter.company_asset_id?.ToString() ?? "";
+    }   
+    
+    return new NcrViewXML
+    {
+        company_asset_id = iter.company_asset_id,
+        asset_equipment_id = equipmentId,
+        title = iter.title,
+        creation_date = iter.creation_date.ToString("yyyy-MM-dd"),
+        note = iter.note,
+        image = iter.image,
+        status = iter.status
+    };
+}).ToList();
+
+                // Save to cache
+                SaveNcrsToCache(allNcrs);
                 RefreshGrid();
             }
-            catch (Exception ex)
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[LoadNcrsFromServer] Exception: {ex}");
+        throw;
+    }
+    finally
+    {
+        IsLoading = false;
+    }
+}
+
+        private async Task SyncPendingOfflineNcrs()
+{
+    try
+    {
+        string cachedNcrsAdded = Properties.Settings.Default.CachedNcrsAdded;
+        if (string.IsNullOrEmpty(cachedNcrsAdded))
+            return;
+
+        var pendingNcrs = JsonConvert.DeserializeObject<List<Ncr>>(cachedNcrsAdded);
+        if (pendingNcrs == null || !pendingNcrs.Any())
+            return;
+
+        foreach (var pendingNcr in pendingNcrs)
+        {
+            bool exists = allNcrs.Any(n => 
+                n.title?.Equals(pendingNcr.Title, StringComparison.OrdinalIgnoreCase) == true);
+            
+            if (!exists)
             {
-                System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Exception: {ex}");
+                allNcrs.Add(new NcrViewXML
+                {
+                    company_asset_id = pendingNcr.CompanyAssetId,
+                    asset_equipment_id = pendingNcr.AssetEquipmentId, // Use the stored equipment_id
+                    title = pendingNcr.Title,
+                    creation_date = pendingNcr.CreationDate,
+                    note = pendingNcr.Note,
+                    status = pendingNcr.Status,
+                    image = pendingNcr.ImagePath
+                });
             }
         }
 
+        RefreshGrid();
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineNcrs] Exception: {ex}");
+    }
+}
         private void MergePendingOfflineNcrs()
         {
             try
@@ -310,14 +340,15 @@ namespace Front_essetrack.Views
                     if (!exists)
                     {
                         allNcrs.Add(new NcrViewXML
-                        {
-                            company_asset_id = pendingNcr.CompanyAssetId,
-                            title = pendingNcr.Title,
-                            creation_date = pendingNcr.CreationDate,
-                            note = pendingNcr.Note,
-                            status = pendingNcr.Status,
-                            image = pendingNcr.ImagePath
-                        });
+{
+    company_asset_id = pendingNcr.CompanyAssetId,
+    asset_equipment_id = pendingNcr.AssetEquipmentId,  // Add this line
+    title = pendingNcr.Title,
+    creation_date = pendingNcr.CreationDate,
+    note = pendingNcr.Note,
+    status = pendingNcr.Status,
+    image = pendingNcr.ImagePath
+});
                         
                         System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineNcrs] Merged pending NCR: {pendingNcr.Title}");
                     }
@@ -393,12 +424,14 @@ namespace Front_essetrack.Views
             
             var filteredNcrs = allNcrs;
 
-            // Search filter (for asset id)
-            var searchText = searchBox.Text;
-            if (!string.IsNullOrWhiteSpace(searchText))
-            {
-                filteredNcrs = filteredNcrs.Where(n => n.company_asset_id.HasValue && n.company_asset_id.Value.ToString().Contains(searchText)).ToList();
-            }
+            // Search filter (now for equipment_id instead of asset id)
+    var searchText = searchBox.Text;
+    if (!string.IsNullOrWhiteSpace(searchText))
+    {
+        filteredNcrs = filteredNcrs.Where(n => 
+            !string.IsNullOrEmpty(n.asset_equipment_id) && 
+            n.asset_equipment_id.ToLower().Contains(searchText.ToLower())).ToList();
+    }
 
             // Status filter
             if (StatusFilter.SelectedItem is ComboBoxItem statusItem && statusItem.Content.ToString() != "—")

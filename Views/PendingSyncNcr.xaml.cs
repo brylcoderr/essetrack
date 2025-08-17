@@ -14,6 +14,8 @@ using Front_essetrack.payload.api;
 using Front_essetrack.payload.modelView;
 using Front_essetrack.Services;
 using Newtonsoft.Json;
+using System.Windows.Media;
+using Front_essetrack.Views.Shared;
 
 namespace Front_essetrack.Views
 {
@@ -115,19 +117,24 @@ namespace Front_essetrack.Views
         }
         
         private void PendingSyncNcr_Loaded(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                System.Diagnostics.Debug.WriteLine("[PendingSyncNcr] Page loaded, starting LoadNcrs");
-                LoadNcrs();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[PendingSyncNcr_Loaded] Error: {ex}");
-                MessageBox.Show($"Error loading pending NCRs: {ex.Message}", 
-                    "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
+{
+    try
+    {
+        System.Diagnostics.Debug.WriteLine("[PendingSyncNcr] Page loaded, starting LoadNcrs");
+        
+        // Initialize notifications popup reference
+        InitializeNotificationsPopup();
+        
+        // Load NCRs
+        LoadNcrs();
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[PendingSyncNcr_Loaded] Error: {ex}");
+        MessageBox.Show($"Error loading pending NCRs: {ex.Message}", 
+            "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
 
         private async void LoadNcrs()
         {
@@ -260,100 +267,195 @@ namespace Front_essetrack.Views
             await SyncSingleNcr(ncrToSync);
         }
 
-        private async void SyncAllButton_Click(object sender, RoutedEventArgs e)
+
+
+        // 1. Add a property to hold reference to the notifications popup
+private NotificationsPopup notificationsPopup;
+
+
+private void InitializeNotificationsPopup()
+{
+    try
+    {
+        // Find the MainLayout in the visual tree
+        var mainWindow = Application.Current.MainWindow;
+        if (mainWindow != null)
         {
-            if (!NetworkService.Instance.IsConnectedToInternet())
+            // Find MainLayout in the window
+            var mainLayout = FindVisualChild<MainLayout>(mainWindow);
+            if (mainLayout != null)
             {
-                MessageBox.Show("No internet connection. Please connect to sync NCRs.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (pendingNcrs == null || !pendingNcrs.Any())
-            {
-                MessageBox.Show("No NCRs to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            SyncAllButton.IsEnabled = false;
-            SyncStatusText.Text = "Syncing all NCRs...";
-
-            int successCount = 0;
-            int totalCount = pendingNcrs.Count;
-
-            foreach (var ncr in pendingNcrs.ToList())
-            {
-                if (ncr.IsSyncEnabled && ncr.SyncStatus != "Synced")
-                {
-                    bool result = await SyncSingleNcr(ncr);
-                    if (result)
-                        successCount++;
-                    
-                    // Add a small delay between syncs to avoid overwhelming the server
-                    await Task.Delay(500);
-                }
-            }
-
-            SyncAllButton.IsEnabled = true;
-            SyncStatusText.Text = $"Sync completed: {successCount}/{totalCount} NCRs synced successfully.";
-
-            if (successCount == totalCount)
-            {
-                MessageBox.Show($"All NCRs synced successfully!", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-                
-                // Clear the pending list if all synced successfully
-                ClearAllSyncedNcrs();
-            }
-            else if (successCount > 0)
-            {
-                MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} NCRs synced.", 
-                    "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+                // Access the NotificationsPopupControl from MainLayout
+                notificationsPopup = mainLayout.NotificationsPopupControl;
+                System.Diagnostics.Debug.WriteLine("[PendingSyncNcr] NotificationsPopup initialized successfully");
             }
             else
             {
-                MessageBox.Show($"Failed to sync NCRs. Please check your connection and try again.", 
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("[PendingSyncNcr] MainLayout not found");
             }
         }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[PendingSyncNcr] Failed to initialize notifications: {ex.Message}");
+    }
+}
+private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+{
+    if (parent == null) return null;
+
+    for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+    {
+        var child = VisualTreeHelper.GetChild(parent, i);
+        
+        if (child is T typedChild)
+            return typedChild;
+
+        var result = FindVisualChild<T>(child);
+        if (result != null)
+            return result;
+    }
+    
+    return null;
+}
+// 2. Add this method to set the notifications popup reference
+public void SetNotificationsPopup(NotificationsPopup popup)
+{
+    notificationsPopup = popup;
+}
+
+      private async void SyncAllButton_Click(object sender, RoutedEventArgs e)
+{
+    if (!NetworkService.Instance.IsConnectedToInternet())
+    {
+        MessageBox.Show("No internet connection. Please connect to sync NCRs.", 
+            "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return;
+    }
+
+    if (pendingNcrs == null || !pendingNcrs.Any())
+    {
+        MessageBox.Show("No NCRs to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+        return;
+    }
+
+    SyncAllButton.IsEnabled = false;
+    SyncStatusText.Text = "Syncing all NCRs...";
+
+    int successCount = 0;
+    int totalCount = pendingNcrs.Count;
+
+    foreach (var ncr in pendingNcrs.ToList())
+    {
+        if (ncr.IsSyncEnabled && ncr.SyncStatus != "Synced")
+        {
+            bool result = await SyncSingleNcr(ncr);
+            if (result)
+                successCount++;
+            
+            // Add a small delay between syncs to avoid overwhelming the server
+            await Task.Delay(500);
+        }
+    }
+
+    // Send batch sync notification
+    Application.Current.Dispatcher.Invoke(() =>
+    {
+        notificationsPopup?.AddBatchSyncNotification(successCount, totalCount);
+    });
+
+    SyncAllButton.IsEnabled = true;
+    SyncStatusText.Text = $"Sync completed: {successCount}/{totalCount} NCRs synced successfully.";
+
+    if (successCount == totalCount)
+    {
+        MessageBox.Show($"All NCRs synced successfully!", "Success", 
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        
+        // Clear the pending list if all synced successfully
+        ClearAllSyncedNcrs();
+    }
+    else if (successCount > 0)
+    {
+        MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} NCRs synced.", 
+            "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+    else
+    {
+        MessageBox.Show($"Failed to sync NCRs. Please check your connection and try again.", 
+            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
 
         private async Task<bool> SyncSingleNcr(SyncNcrViewModel ncrViewModel)
+{
+    try
+    {
+        ncrViewModel.SyncStatus = "Syncing...";
+        ncrViewModel.StatusColor = "#FFA500"; // Orange
+        ncrViewModel.IsSyncEnabled = false;
+
+        bool syncResult = await SyncNcrToServer(ncrViewModel.OriginalNcr);
+
+        if (syncResult)
         {
-            try
+            ncrViewModel.SyncStatus = "Synced ✓";
+            ncrViewModel.StatusColor = "#4CAF50"; // Green
+            
+            // Send success notification
+            Application.Current.Dispatcher.Invoke(() =>
             {
-                ncrViewModel.SyncStatus = "Syncing...";
-                ncrViewModel.StatusColor = "#FFA500"; // Orange
-                ncrViewModel.IsSyncEnabled = false;
-
-                bool syncResult = await SyncNcrToServer(ncrViewModel.OriginalNcr);
-
-                if (syncResult)
-                {
-                    ncrViewModel.SyncStatus = "Synced ✓";
-                    ncrViewModel.StatusColor = "#4CAF50"; // Green
-                    
-                    // Remove the NCR from cached NCRs added since it's now synced
-                    await RemoveNcrFromPendingList(ncrViewModel.OriginalNcr);
-                    
-                    return true;
-                }
-                else
-                {
-                    ncrViewModel.SyncStatus = "Failed ✗";
-                    ncrViewModel.StatusColor = "#F44336"; // Red
-                    ncrViewModel.IsSyncEnabled = true;
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[SyncSingleNcr] Exception: {ex}");
-                ncrViewModel.SyncStatus = "Error ✗";
-                ncrViewModel.StatusColor = "#F44336"; // Red
-                ncrViewModel.IsSyncEnabled = true;
-                return false;
-            }
+                notificationsPopup?.AddSyncNotification(
+                    ncrViewModel.ncr_title, 
+                    ncrViewModel.asset_equipment_id, 
+                    true
+                );
+            });
+            
+            // Remove the NCR from cached NCRs added since it's now synced
+            await RemoveNcrFromPendingList(ncrViewModel.OriginalNcr);
+            
+            return true;
         }
+        else
+        {
+            ncrViewModel.SyncStatus = "Failed ✗";
+            ncrViewModel.StatusColor = "#F44336"; // Red
+            ncrViewModel.IsSyncEnabled = true;
+            
+            // Send failure notification
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                notificationsPopup?.AddSyncNotification(
+                    ncrViewModel.ncr_title, 
+                    ncrViewModel.asset_equipment_id, 
+                    false
+                );
+            });
+            
+            return false;
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[SyncSingleNcr] Exception: {ex}");
+        ncrViewModel.SyncStatus = "Error ✗";
+        ncrViewModel.StatusColor = "#F44336"; // Red
+        ncrViewModel.IsSyncEnabled = true;
+        
+        // Send error notification
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            notificationsPopup?.AddSyncNotification(
+                ncrViewModel.ncr_title, 
+                ncrViewModel.asset_equipment_id, 
+                false
+            );
+        });
+        
+        return false;
+    }
+}
 
         private async Task<bool> SyncNcrToServer(Ncr ncr)
 {

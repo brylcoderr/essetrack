@@ -320,49 +320,49 @@ namespace Front_essetrack.Views
         }
 
         private void UpdateMainCacheWithNewNcr(Ncr ncr)
+{
+    try
+    {
+        System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] NCR CompanyAssetId: {ncr.CompanyAssetId}");
+        System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] NCR asset_equipment_id: '{ncr.AssetEquipmentId}'");
+        
+        var cachedNcrs = Properties.Settings.Default.CachedNcrs ?? "[]";
+        var cachedNcrsList = JsonConvert.DeserializeObject<List<NcrViewXML>>(cachedNcrs) 
+            ?? new List<NcrViewXML>();
+
+        // Check if NCR already exists
+        if (!cachedNcrsList.Any(n => n.title?.Equals(ncr.Title, StringComparison.OrdinalIgnoreCase) == true))
         {
-            try
+            var assetId = ncr.CompanyAssetId.HasValue ? ncr.CompanyAssetId.Value : 0;
+            System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] Using asset ID: {assetId}");
+            
+            cachedNcrsList.Add(new NcrViewXML
             {
-                // Add debugging
-                System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] NCR CompanyAssetId: {ncr.CompanyAssetId}");
-                System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] NCR CompanyAssetId HasValue: {ncr.CompanyAssetId.HasValue}");
-                
-                var cachedNcrs = Properties.Settings.Default.CachedNcrs ?? "[]";
-                var cachedNcrsList = JsonConvert.DeserializeObject<List<NcrViewXML>>(cachedNcrs) 
-                    ?? new List<NcrViewXML>();
+                company_asset_id = assetId,
+                asset_equipment_id = ncr.AssetEquipmentId,  // Changed from AssetEquipmentId
+                title = ncr.Title,
+                creation_date = ncr.CreationDate,
+                note = ncr.Note,
+                status = ncr.Status,
+                image = ncr.ImagePath
+            });
 
-                // Check if NCR already exists
-                if (!cachedNcrsList.Any(n => n.title?.Equals(ncr.Title, StringComparison.OrdinalIgnoreCase) == true))
-                {
-                    var assetId = ncr.CompanyAssetId.HasValue ? ncr.CompanyAssetId.Value : 0;
-                    System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] Using asset ID: {assetId}");
-                    
-                    cachedNcrsList.Add(new NcrViewXML
-                    {
-                        company_asset_id = assetId,
-                        title = ncr.Title,
-                        creation_date = ncr.CreationDate, // This should be string already
-                        note = ncr.Note,
-                        status = ncr.Status,
-                        image = ncr.ImagePath
-                    });
-
-                    string jsonData = JsonConvert.SerializeObject(cachedNcrsList);
-                    Properties.Settings.Default.CachedNcrs = jsonData;
-                    Properties.Settings.Default.Save();
-                    
-                    System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] Successfully added NCR to cache");
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] NCR with same title already exists, skipping");
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] Exception: {ex}");
-            }
+            string jsonData = JsonConvert.SerializeObject(cachedNcrsList);
+            Properties.Settings.Default.CachedNcrs = jsonData;
+            Properties.Settings.Default.Save();
+            
+            System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] Successfully added NCR to cache");
         }
+        else
+        {
+            System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] NCR with same title already exists, skipping");
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewNcr] Exception: {ex}");
+    }
+}
 
         private async Task<bool> AddNcrToServerAsync(Ncr ncr)
         {
