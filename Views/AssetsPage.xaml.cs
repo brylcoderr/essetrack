@@ -118,19 +118,39 @@ namespace Front_essetrack.Views
     InitializeComponent();
     DataContext = this;
 
-    if (NetworkService.Instance.IsConnectedToInternet())
-    {
-        LoadData();
-    }
-    else
-    {
-        LoadDatafromCache();
-    }
-
+    LoadData();
     UpdateAssetsList();
 }
 
 private async void LoadData()
+{
+    try
+    {
+        if (NetworkService.Instance.IsConnectedToInternet())
+        {
+            await LoadDataFromServer();
+            
+            // After loading from server, check if there are pending offline assets
+            // await SyncPendingOfflineAssets();
+        }
+        else
+        {
+            LoadDatafromCache();
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[LoadData] Exception: {ex}");
+        MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        
+        // Fallback to cache if server load fails
+        LoadDatafromCache();
+    }
+}
+
+
+
+private async Task LoadDataFromServer()
 {
     string apiUrl = "https://app.essetrack.com/report/apis/index.php";
     string token = Properties.Settings.Default.Token;
@@ -152,8 +172,8 @@ private async void LoadData()
 
                 if (apiResponse?.data == null || !apiResponse.data.Any())
                 {
-                    MessageBox.Show($"No Assets found. Server message: {apiResponse?.message}",
-                        "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("[LoadDataFromServer] No assets returned from API");
+                    LoadDatafromCache();
                     return;
                 }
 
@@ -209,7 +229,8 @@ private async void LoadData()
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to load Assets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"[LoadDataFromServer] Exception: {ex}");
+        throw; // Re-throw to be handled by LoadData
     }
 }
 
@@ -238,20 +259,319 @@ private void LoadDatafromCache()
             if (cachedAssets != null)
             {
                 _allAssetViewModels = cachedAssets;
+                
+                // Also check for pending offline assets
+                MergePendingOfflineAssets();
+                
                 AssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
                 AssetsGrid.ItemsSource = AssetViewModels;
                 _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
                 UpdatePaginatedAssetViewModels();
+                
+                System.Diagnostics.Debug.WriteLine($"[LoadDatafromCache] Loaded {_allAssetViewModels.Count} assets from cache");
             }
         }
         catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"[LoadDatafromCache] Exception: {ex}");
             MessageBox.Show($"Failed to load cached Assets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+    else
+    {
+        System.Diagnostics.Debug.WriteLine("[LoadDatafromCache] No cached data found");
     }
 }
 
 
+
+// private async Task SyncPendingOfflineAssets()
+// {
+//     try
+//     {
+//         string cachedAssetsAdded = Properties.Settings.Default.CachedAssetsAdded;
+//         if (string.IsNullOrEmpty(cachedAssetsAdded))
+//             return;
+
+//         var pendingAssets = JsonConvert.DeserializeObject<List<Asset>>(cachedAssetsAdded);
+//         if (pendingAssets == null || !pendingAssets.Any())
+//             return;
+
+//         System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAssets] Found {pendingAssets.Count} pending assets to sync");
+
+//         var successfulSyncs = new List<Asset>();
+
+//         foreach (var pendingAsset in pendingAssets)
+//         {
+//             try
+//             {
+//                 bool success = await AddAssetToServerAsync(pendingAsset);
+//                 if (success)
+//                 {
+//                     successfulSyncs.Add(pendingAsset);
+                    
+//                     // Check if this asset exists in the loaded data
+//                     bool exists = _allAssetViewModels.Any(a => 
+//                         a.EquipmentId?.Equals(pendingAsset.EquipmentId, StringComparison.OrdinalIgnoreCase) == true);
+                    
+//                     if (!exists)
+//                     {
+//                         // Convert Asset to AssetViewModel and add to display
+//                         var assetViewModel = ConvertAssetToViewModel(pendingAsset);
+//                         _allAssetViewModels.Insert(0, assetViewModel);
+                        
+//                         System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAssets] Added synced asset to display: {pendingAsset.EquipmentId}");
+//                     }
+//                 }
+//             }
+//             catch (Exception ex)
+//             {
+//                 System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAssets] Error syncing asset {pendingAsset.EquipmentId}: {ex}");
+//             }
+//         }
+
+//         // Remove successfully synced assets from pending cache
+//         if (successfulSyncs.Any())
+//         {
+//             var remainingAssets = pendingAssets.Except(successfulSyncs).ToList();
+            
+//             if (remainingAssets.Any())
+//             {
+//                 string jsonDataRemaining = JsonConvert.SerializeObject(remainingAssets);
+//                 Properties.Settings.Default.CachedAssetsAdded = jsonDataRemaining;
+//             }
+//             else
+//             {
+//                 Properties.Settings.Default.CachedAssetsAdded = "";
+//             }
+            
+//             Properties.Settings.Default.Save();
+            
+//             // Update the display
+//             AssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
+//             AssetsGrid.ItemsSource = AssetViewModels;
+//             _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
+//             UpdatePaginatedAssetViewModels();
+            
+//             MessageBox.Show($"Successfully synced {successfulSyncs.Count} cached assets to server", 
+//                           "Sync Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+//         }
+//     }
+//     catch (Exception ex)
+//     {
+//         System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineAssets] Exception: {ex}");
+//     }
+// }
+
+
+
+private void MergePendingOfflineAssets()
+{
+    try
+    {
+        string cachedAssetsAdded = Properties.Settings.Default.CachedAssetsAdded;
+        if (string.IsNullOrEmpty(cachedAssetsAdded))
+            return;
+
+        var pendingAssets = JsonConvert.DeserializeObject<List<Asset>>(cachedAssetsAdded);
+        if (pendingAssets == null || !pendingAssets.Any())
+            return;
+
+        foreach (var pendingAsset in pendingAssets)
+        {
+            // Check if this asset already exists
+            bool exists = _allAssetViewModels.Any(a => 
+                a.EquipmentId?.Equals(pendingAsset.EquipmentId, StringComparison.OrdinalIgnoreCase) == true);
+            
+            if (!exists)
+            {
+                var assetViewModel = ConvertAssetToViewModel(pendingAsset);
+                _allAssetViewModels.Insert(0, assetViewModel);
+                
+                System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineAssets] Merged pending asset: {pendingAsset.EquipmentId}");
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineAssets] Exception: {ex}");
+    }
+}
+
+private AssetViewModel ConvertAssetToViewModel(Asset asset)
+{
+    return new AssetViewModel
+    {
+        Client = GetClientNameById(asset.Client),
+        EquipmentId = asset.EquipmentId,
+        AssetType = GetAssetTypeNameById(asset.AssetType),
+        Surface = GetSurfaceNameById(asset.Surface),
+        Facility = asset.Facility,
+        DH = asset.DH,
+        SerialNumber = asset.SerialNumber,
+        CRN = asset.CRN,
+        NationalBoard = asset.NationalBoard,
+        EquipmentDescription = asset.EquipmentDescription,
+        EquipmentCategory = asset.EquipmentCategory,
+        Manufacturer = asset.Manufacturer,
+        DateBuilt = asset.DateBuilt,
+        Manway = asset.Manway,
+        Status = asset.Status,
+        Service = asset.Service,
+        InspectionType = asset.InspectionType,
+        ANumber = asset.ANumber,
+        last_inspection_date = ParseDate(asset.LastInspectionDate),
+        next_inspection_date = ParseDate(asset.NextInspectionDate)
+    };
+}
+
+
+
+private string GetClientNameById(string clientId)
+{
+    try
+    {
+        if (string.IsNullOrEmpty(clientId))
+            return "Unknown Client";
+
+        // Try to find from existing data first
+        var existingClient = _allAssetViewModels?.FirstOrDefault(a => 
+            !string.IsNullOrEmpty(a.Client))?.Client;
+        
+        if (!string.IsNullOrEmpty(existingClient))
+            return existingClient;
+
+        // If not found, you could implement a lookup from cached client data
+        // For now, return a fallback
+        return $"Client {clientId}";
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[GetClientNameById] Exception: {ex}");
+        return "Unknown Client";
+    }
+}
+
+private string GetAssetTypeNameById(string assetTypeId)
+{
+    try
+    {
+        if (string.IsNullOrEmpty(assetTypeId))
+            return "Unknown Asset Type";
+
+        // Try to find from existing data first
+        var existingAssetType = _allAssetViewModels?.FirstOrDefault(a => 
+            !string.IsNullOrEmpty(a.AssetType))?.AssetType;
+        
+        if (!string.IsNullOrEmpty(existingAssetType))
+            return existingAssetType;
+
+        return $"Asset Type {assetTypeId}";
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[GetAssetTypeNameById] Exception: {ex}");
+        return "Unknown Asset Type";
+    }
+}
+
+private string GetSurfaceNameById(string surfaceId)
+{
+    try
+    {
+        if (string.IsNullOrEmpty(surfaceId))
+            return "Unknown Surface";
+
+        // Try to find from existing data first
+        var existingSurface = _allAssetViewModels?.FirstOrDefault(a => 
+            !string.IsNullOrEmpty(a.Surface))?.Surface;
+        
+        if (!string.IsNullOrEmpty(existingSurface))
+            return existingSurface;
+
+        return $"Surface {surfaceId}";
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[GetSurfaceNameById] Exception: {ex}");
+        return "Unknown Surface";
+    }
+}
+
+private async Task<bool> AddAssetToServerAsync(Asset asset)
+{
+    string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+    string token = Properties.Settings.Default.Token;
+
+    try
+    {
+        using (HttpClient client = new HttpClient())
+        {
+            client.Timeout = TimeSpan.FromMinutes(2);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            
+            using (var form = new MultipartFormDataContent())
+            {
+                var formData = new Dictionary<string, string>
+                {
+                    ["action"] = "add_asset",
+                    ["client_id"] = asset.Client ?? "",
+                    ["equipment_id"] = asset.EquipmentId ?? "",
+                    ["surface_id"] = asset.Surface ?? "",
+                    ["asset_type_id"] = asset.AssetType ?? "",
+                    ["last_inspection_date"] = asset.LastInspectionDate ?? "",
+                    ["next_inspection_date"] = asset.NextInspectionDate ?? "",
+                    ["date_built"] = asset.DateBuilt ?? "",
+                    ["inspection_observation"] = asset.inspection_observation ?? "",
+                    ["inspection_recommendation"] = asset.inspection_recommendation ?? "",
+                    ["inspection_type"] = asset.InspectionType ?? "",
+                    ["facility"] = asset.Facility ?? "",
+                    ["dh"] = asset.DH ?? "",
+                    ["serial_number"] = asset.SerialNumber ?? "",
+                    ["crn"] = asset.CRN ?? "",
+                    ["national_board"] = asset.NationalBoard ?? "",
+                    ["equipement_description"] = asset.EquipmentDescription ?? "",
+                    ["equipement_category"] = asset.EquipmentCategory ?? "",
+                    ["manufacturer"] = asset.Manufacturer ?? "",
+                    ["manway"] = asset.Manway ?? "",
+                    ["a_number"] = asset.ANumber ?? "",
+                    ["status"] = asset.Status ?? "",
+                    ["service"] = asset.Service ?? ""
+                };
+
+                foreach (var kvp in formData)
+                {
+                    form.Add(new StringContent(kvp.Value), kvp.Key);
+                }
+
+                HttpResponseMessage response = await client.PostAsync(apiUrl, form);
+                string responseContent = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    try
+                    {
+                        var apiResponse = JsonConvert.DeserializeObject<dynamic>(responseContent);
+                        if (apiResponse?.status == 0 && apiResponse?.data?.message == "Company asset created successfully.")
+                        {
+                            return true;
+                        }
+                    }
+                    catch (JsonException)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[AddAssetToServerAsync] Exception: {ex}");
+    }
+
+    return false;
+}
 
 
         private void UpdateAssetsList()

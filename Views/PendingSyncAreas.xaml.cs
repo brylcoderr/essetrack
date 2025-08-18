@@ -22,6 +22,7 @@ using System.Windows.Shapes;
 using Front_essetrack.Models;
 using System.ComponentModel;
 using Front_essetrack.Services;
+using Front_essetrack.Views.Shared;
 
 namespace Front_essetrack.Views
 {
@@ -79,128 +80,273 @@ namespace Front_essetrack.Views
     {
         private ObservableCollection<SyncAreaViewModel> pendingAreas;
         private readonly HttpClient httpClient;
+        private NotificationsPopup notificationsPopup;
 
         public PendingSyncAreas()
         {
-            InitializeComponent();
-            httpClient = new HttpClient();
+            try
+            {
+                System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] Constructor started");
+                
+                InitializeComponent();
+                
+                System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] InitializeComponent completed");
+                
+                // Initialize HttpClient with error handling
+                try
+                {
+                    httpClient = new HttpClient();
+                    httpClient.Timeout = TimeSpan.FromSeconds(30);
+                    System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] HttpClient initialized");
+                }
+                catch (Exception httpEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas] HttpClient initialization error: {httpEx}");
+                }
+                
+                // Initialize collections
+                pendingAreas = new ObservableCollection<SyncAreaViewModel>();
+                
+                // Defer loading to Loaded event to ensure UI is ready
+                this.Loaded += PendingSyncAreas_Loaded;
+                
+                System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] Constructor completed successfully");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas] Constructor error: {ex}");
+                System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas] Stack trace: {ex.StackTrace}");
+                
+                MessageBox.Show($"Error initializing sync page: {ex.Message}", 
+                    "Initialization Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void PendingSyncAreas_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] Page loaded, starting LoadAreas");
+                
+                // Initialize notifications popup reference
+                InitializeNotificationsPopup();
+                
+                // Load areas
+                LoadAreas();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas_Loaded] Error: {ex}");
+                MessageBox.Show($"Error loading pending areas: {ex.Message}", 
+                    "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void InitializeNotificationsPopup()
+        {
+            try
+            {
+                var mainWindow = Application.Current.MainWindow;
+                if (mainWindow != null)
+                {
+                    var mainLayout = FindVisualChild<MainLayout>(mainWindow);
+                    if (mainLayout != null)
+                    {
+                        notificationsPopup = mainLayout.NotificationsPopupControl;
+                        System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] NotificationsPopup initialized successfully");
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] MainLayout not found");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas] Failed to initialize notifications: {ex.Message}");
+            }
+        }
+
+        private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                
+                if (child is T typedChild)
+                    return typedChild;
+
+                var result = FindVisualChild<T>(child);
+                if (result != null)
+                    return result;
+            }
             
-            // Add timeout to prevent hanging
-            httpClient.Timeout = TimeSpan.FromSeconds(30);
-            
-            LoadAreas();
+            return null;
+        }
+
+        public void SetNotificationsPopup(NotificationsPopup popup)
+        {
+            notificationsPopup = popup;
         }
 
         private async void LoadAreas()
         {
             try
             {
+                System.Diagnostics.Debug.WriteLine("[LoadAreas] Starting to load areas");
+                
+                // Ensure UI elements exist
+                if (AreasItemsControl == null || SyncStatusText == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("[LoadAreas] UI elements not ready");
+                    return;
+                }
+                
                 // Check network connectivity first
                 if (!NetworkService.Instance.IsConnectedToInternet())
                 {
-                    MessageBox.Show("No internet connection. Please connect to sync pending areas.", 
-                        "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("You need to be online to sync pending areas.", 
+                        "Offline", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
 
                 string cachedAreasAdded = Properties.Settings.Default.CachedAreasAdded;
+                System.Diagnostics.Debug.WriteLine($"[LoadAreas] CachedAreasAdded content: {cachedAreasAdded?.Length ?? 0} chars");
                 
                 if (string.IsNullOrEmpty(cachedAreasAdded))
                 {
+                    System.Diagnostics.Debug.WriteLine("[LoadAreas] No cached areas found");
+                    
+                    Dispatcher.Invoke(() =>
+                    {
+                        AreasItemsControl.ItemsSource = null;
+                        SyncStatusText.Text = "No pending areas to sync";
+                    });
+                    
                     MessageBox.Show("No pending areas found for sync.", "Info", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
-                    
-                    // Clear the items control
-                    AreasItemsControl.ItemsSource = null;
-                    SyncStatusText.Text = "No pending areas to sync";
                     return;
                 }
 
-                var cachedAreasAddedList = JsonConvert.DeserializeObject<List<Area>>(cachedAreasAdded);
+                List<Area> cachedAreasAddedList = null;
+                try
+                {
+                    cachedAreasAddedList = JsonConvert.DeserializeObject<List<Area>>(cachedAreasAdded);
+                    System.Diagnostics.Debug.WriteLine($"[LoadAreas] Deserialized {cachedAreasAddedList?.Count ?? 0} areas");
+                }
+                catch (JsonException jsonEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[LoadAreas] JSON deserialization error: {jsonEx}");
+                    MessageBox.Show($"Error reading cached areas: {jsonEx.Message}", 
+                        "Data Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
                 
                 if (cachedAreasAddedList == null || !cachedAreasAddedList.Any())
                 {
+                    System.Diagnostics.Debug.WriteLine("[LoadAreas] Deserialized list is null or empty");
+                    
+                    Dispatcher.Invoke(() =>
+                    {
+                        AreasItemsControl.ItemsSource = null;
+                        SyncStatusText.Text = "No pending areas to sync";
+                    });
+                    
                     MessageBox.Show("No pending areas found for sync.", "Info", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
-                    
-                    AreasItemsControl.ItemsSource = null;
-                    SyncStatusText.Text = "No pending areas to sync";
                     return;
                 }
 
-                pendingAreas = new ObservableCollection<SyncAreaViewModel>();
+                // Clear and repopulate the collection
+                pendingAreas.Clear();
 
                 foreach (var area in cachedAreasAddedList)
                 {
-                    string districtTitle = await GetDistrictTitleForArea(area);
-                    
-                    var syncArea = new SyncAreaViewModel
+                    try
                     {
-                        area_title = area.Title ?? "Unnamed Area",
-                        district_title = districtTitle,
-                        OriginalArea = area,
-                        SyncStatus = "Pending",
-                        StatusColor = "#666666"
-                    };
-                    pendingAreas.Add(syncArea);
-                    
-                    System.Diagnostics.Debug.WriteLine($"[LoadAreas] Added area: '{syncArea.area_title}' in district: '{syncArea.district_title}'");
+                        string districtTitle = await GetDistrictTitleForArea(area);
+                        
+                        var syncArea = new SyncAreaViewModel
+                        {
+                            area_title = area.Title ?? "Unnamed Area",
+                            district_title = districtTitle,
+                            OriginalArea = area,
+                            SyncStatus = "Pending",
+                            StatusColor = "#666666"
+                        };
+                        
+                        pendingAreas.Add(syncArea);
+                        
+                        System.Diagnostics.Debug.WriteLine($"[LoadAreas] Added area: '{syncArea.area_title}' in district: '{syncArea.district_title}'");
+                    }
+                    catch (Exception areaEx)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[LoadAreas] Error adding area: {areaEx}");
+                    }
                 }
 
-                AreasItemsControl.ItemsSource = pendingAreas;
-                SyncStatusText.Text = $"Found {pendingAreas.Count} pending areas for sync";
+                // Update UI on dispatcher thread
+                Dispatcher.Invoke(() =>
+                {
+                    AreasItemsControl.ItemsSource = pendingAreas;
+                    SyncStatusText.Text = $"Found {pendingAreas.Count} pending areas for sync";
+                });
                 
-                System.Diagnostics.Debug.WriteLine($"[LoadAreas] Loaded {pendingAreas.Count} areas for sync");
+                System.Diagnostics.Debug.WriteLine($"[LoadAreas] Successfully loaded {pendingAreas.Count} areas for sync");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadAreas] Exception: {ex}");
+                System.Diagnostics.Debug.WriteLine($"[LoadAreas] Stack trace: {ex.StackTrace}");
+                
                 MessageBox.Show($"Failed to load pending areas: {ex.Message}", "Error", 
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-       private async Task<string> GetDistrictTitleForArea(Area area)
-{
-    try
-    {
-        // First try to get from cached districts
-        if (area.DistrictId.HasValue)
+        private async Task<string> GetDistrictTitleForArea(Area area)
         {
-            string cachedDistrictsJson = Properties.Settings.Default.CachedDistricts;
-            if (!string.IsNullOrEmpty(cachedDistrictsJson))
+            try
             {
-                // Use DistrictsApi to match the API response structure
-                var cachedDistricts = JsonConvert.DeserializeObject<List<DistrictsApi>>(cachedDistrictsJson);
-                var district = cachedDistricts?.FirstOrDefault(d => d.id == area.DistrictId.Value);
-                if (district != null && !string.IsNullOrEmpty(district.title))
+                // First try to get from cached districts
+                if (area.DistrictId.HasValue)
                 {
-                    return district.title;
+                    string cachedDistrictsJson = Properties.Settings.Default.CachedDistricts;
+                    if (!string.IsNullOrEmpty(cachedDistrictsJson))
+                    {
+                        // Use DistrictsApi to match the API response structure
+                        var cachedDistricts = JsonConvert.DeserializeObject<List<DistrictsApi>>(cachedDistrictsJson);
+                        var district = cachedDistricts?.FirstOrDefault(d => d.id == area.DistrictId.Value);
+                        if (district != null && !string.IsNullOrEmpty(district.title))
+                        {
+                            return district.title;
+                        }
+                    }
                 }
-            }
-        }
 
-        // Try to get from cached areas
-        string cachedAreasJson = Properties.Settings.Default.CachedAreas;
-        if (!string.IsNullOrEmpty(cachedAreasJson))
-        {
-            var cachedAreasList = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedAreasJson);
-            var matchedArea = cachedAreasList?.FirstOrDefault(ca => 
-                ca.Title?.Equals(area.Title, StringComparison.OrdinalIgnoreCase) == true);
-            
-            if (matchedArea != null && !string.IsNullOrEmpty(matchedArea.District))
+                // Try to get from cached areas
+                string cachedAreasJson = Properties.Settings.Default.CachedAreas;
+                if (!string.IsNullOrEmpty(cachedAreasJson))
+                {
+                    var cachedAreasList = JsonConvert.DeserializeObject<List<AreaViewModel>>(cachedAreasJson);
+                    var matchedArea = cachedAreasList?.FirstOrDefault(ca => 
+                        ca.Title?.Equals(area.Title, StringComparison.OrdinalIgnoreCase) == true);
+                    
+                    if (matchedArea != null && !string.IsNullOrEmpty(matchedArea.District))
+                    {
+                        return matchedArea.District;
+                    }
+                }
+
+                return "Unknown District";
+            }
+            catch (Exception ex)
             {
-                return matchedArea.District;
+                System.Diagnostics.Debug.WriteLine($"[GetDistrictTitleForArea] Exception: {ex}");
+                return "Unknown District";
             }
         }
-
-        return "Unknown District";
-    }
-    catch (Exception ex)
-    {
-        System.Diagnostics.Debug.WriteLine($"[GetDistrictTitleForArea] Exception: {ex}");
-        return "Unknown District";
-    }
-}
 
         private async void SyncAreaButton_Click(object sender, RoutedEventArgs e)
         {
@@ -253,6 +399,12 @@ namespace Front_essetrack.Views
                 }
             }
 
+            // ADD BATCH NOTIFICATION
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                notificationsPopup?.AddBatchSyncNotification(successCount, totalCount, "Area");
+            });
+
             SyncAllButton.IsEnabled = true;
             SyncStatusText.Text = $"Sync completed: {successCount}/{totalCount} areas synced successfully.";
 
@@ -291,6 +443,17 @@ namespace Front_essetrack.Views
                     areaViewModel.SyncStatus = "Synced ✓";
                     areaViewModel.StatusColor = "#4CAF50"; // Green
                     
+                    // ADD SUCCESS NOTIFICATION
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        notificationsPopup?.AddSyncNotification(
+                            areaViewModel.area_title, 
+                            areaViewModel.district_title, 
+                            true, 
+                            "Area"
+                        );
+                    });
+                    
                     // Remove the area from cached areas added since it's now synced
                     await RemoveAreaFromPendingList(areaViewModel.OriginalArea);
                     
@@ -301,6 +464,18 @@ namespace Front_essetrack.Views
                     areaViewModel.SyncStatus = "Failed ✗";
                     areaViewModel.StatusColor = "#F44336"; // Red
                     areaViewModel.IsSyncEnabled = true;
+                    
+                    // ADD FAILURE NOTIFICATION
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        notificationsPopup?.AddSyncNotification(
+                            areaViewModel.area_title, 
+                            areaViewModel.district_title, 
+                            false, 
+                            "Area"
+                        );
+                    });
+                    
                     return false;
                 }
             }
@@ -310,6 +485,18 @@ namespace Front_essetrack.Views
                 areaViewModel.SyncStatus = "Error ✗";
                 areaViewModel.StatusColor = "#F44336"; // Red
                 areaViewModel.IsSyncEnabled = true;
+                
+                // ADD ERROR NOTIFICATION
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    notificationsPopup?.AddSyncNotification(
+                        areaViewModel.area_title, 
+                        areaViewModel.district_title, 
+                        false, 
+                        "Area"
+                    );
+                });
+                
                 return false;
             }
         }
@@ -601,58 +788,67 @@ namespace Front_essetrack.Views
         }
 
         private async void RemoveAreaButton_Click(object sender, RoutedEventArgs e)
-{
-    try
-    {
-        if (sender is Button button && button.Tag is SyncAreaViewModel areaToRemove)
         {
-            var result = MessageBox.Show(
-                $"Are you sure you want to remove '{areaToRemove.area_title}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
-                "Confirm Removal",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question
-            );
-
-            if (result == MessageBoxResult.Yes)
+            try
             {
-                System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Removing area: {areaToRemove.area_title}");
-                
-                // Remove from the UI collection
-                pendingAreas.Remove(areaToRemove);
-                
-                // Remove from cached storage
-                await RemoveAreaFromPendingList(areaToRemove.OriginalArea);
-                
-                // Update status text
-                if (pendingAreas.Count == 0)
+                if (sender is Button button && button.Tag is SyncAreaViewModel areaToRemove)
                 {
-                    SyncStatusText.Text = "No pending areas to sync";
-                    
-                    // Optionally show a message when all areas are removed
-                    MessageBox.Show("All pending areas have been removed.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    var result = MessageBox.Show(
+                        $"Are you sure you want to remove '{areaToRemove.area_title}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
+                        "Confirm Removal",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question
+                    );
+
+                    if (result == MessageBoxResult.Yes)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Removing area: {areaToRemove.area_title}");
+                        
+                        // Remove from the UI collection
+                        pendingAreas.Remove(areaToRemove);
+                        
+                        // Remove from cached storage
+                        await RemoveAreaFromPendingList(areaToRemove.OriginalArea);
+                        
+                        // ADD REMOVAL NOTIFICATION
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            notificationsPopup?.AddAreaRemovalNotification(
+                                areaToRemove.area_title, 
+                                areaToRemove.district_title
+                            );
+                        });
+                        
+                        // Update status text
+                        if (pendingAreas.Count == 0)
+                        {
+                            SyncStatusText.Text = "No pending areas to sync";
+                            
+                            // Optionally show a message when all areas are removed
+                            MessageBox.Show("All pending areas have been removed.", "Info", 
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                        else
+                        {
+                            SyncStatusText.Text = $"Found {pendingAreas.Count} pending areas for sync";
+                        }
+                        
+                        System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Successfully removed area. Remaining count: {pendingAreas.Count}");
+                    }
                 }
                 else
                 {
-                    SyncStatusText.Text = $"Found {pendingAreas.Count} pending areas for sync";
+                    System.Diagnostics.Debug.WriteLine("[RemoveAreaButton_Click] Invalid button or area data");
+                    MessageBox.Show("Unable to identify the area to remove.", "Error", 
+                        MessageBoxButton.OK, MessageBoxImage.Error);
                 }
-                
-                System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Successfully removed area. Remaining count: {pendingAreas.Count}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Exception: {ex}");
+                MessageBox.Show($"Error removing area: {ex.Message}", "Error", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        else
-        {
-            System.Diagnostics.Debug.WriteLine("[RemoveAreaButton_Click] Invalid button or area data");
-            MessageBox.Show("Unable to identify the area to remove.", "Error", 
-                MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-    catch (Exception ex)
-    {
-        System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Exception: {ex}");
-        MessageBox.Show($"Error removing area: {ex.Message}", "Error", 
-            MessageBoxButton.OK, MessageBoxImage.Error);
-    }
-}
     }
 }

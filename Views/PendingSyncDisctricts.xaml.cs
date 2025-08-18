@@ -21,6 +21,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using Front_essetrack.Views.Shared;
 
 namespace Front_essetrack.Views
 {
@@ -78,6 +79,53 @@ namespace Front_essetrack.Views
     {
         private ObservableCollection<SyncDistrictViewModel> pendingDistricts;
         private readonly HttpClient httpClient;
+        private NotificationsPopup notificationsPopup;
+
+
+        private void InitializeNotificationsPopup()
+{
+    try
+    {
+        var mainWindow = Application.Current.MainWindow;
+        if (mainWindow != null)
+        {
+            var mainLayout = FindVisualChild<MainLayout>(mainWindow);
+            if (mainLayout != null)
+            {
+                notificationsPopup = mainLayout.NotificationsPopupControl;
+                System.Diagnostics.Debug.WriteLine("[PendingSyncDistricts] NotificationsPopup initialized successfully");
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine("[PendingSyncDistricts] MainLayout not found");
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[PendingSyncDistricts] Failed to initialize notifications: {ex.Message}");
+    }
+}
+
+
+private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+{
+    if (parent == null) return null;
+
+    for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+    {
+        var child = VisualTreeHelper.GetChild(parent, i);
+        
+        if (child is T typedChild)
+            return typedChild;
+
+        var result = FindVisualChild<T>(child);
+        if (result != null)
+            return result;
+    }
+    
+    return null;
+}
 
         public PendingSyncDistricts()
         {
@@ -120,19 +168,24 @@ namespace Front_essetrack.Views
         }
         
         private void PendingSyncDistricts_Loaded(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                System.Diagnostics.Debug.WriteLine("[PendingSyncDistricts] Page loaded, starting LoadDistricts");
-                LoadDistricts();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[PendingSyncDistricts_Loaded] Error: {ex}");
-                MessageBox.Show($"Error loading pending districts: {ex.Message}", 
-                    "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
+{
+    try
+    {
+        System.Diagnostics.Debug.WriteLine("[PendingSyncDistricts] Page loaded, starting LoadDistricts");
+        
+        // Initialize notifications popup reference
+        InitializeNotificationsPopup();
+        
+        // Load districts
+        LoadDistricts();
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[PendingSyncDistricts_Loaded] Error: {ex}");
+        MessageBox.Show($"Error loading pending districts: {ex.Message}", 
+            "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
 
         private async void LoadDistricts()
         {
@@ -308,99 +361,132 @@ namespace Front_essetrack.Views
         }
 
         private async void SyncAllButton_Click(object sender, RoutedEventArgs e)
+{
+    if (!NetworkService.Instance.IsConnectedToInternet())
+    {
+        MessageBox.Show("No internet connection. Please connect to sync districts.", 
+            "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return;
+    }
+
+    if (pendingDistricts == null || !pendingDistricts.Any())
+    {
+        MessageBox.Show("No districts to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+        return;
+    }
+
+    SyncAllButton.IsEnabled = false;
+    SyncStatusText.Text = "Syncing all districts...";
+
+    int successCount = 0;
+    int totalCount = pendingDistricts.Count;
+
+    foreach (var district in pendingDistricts.ToList())
+    {
+        if (district.IsSyncEnabled && district.SyncStatus != "Synced")
         {
-            if (!NetworkService.Instance.IsConnectedToInternet())
-            {
-                MessageBox.Show("No internet connection. Please connect to sync districts.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (pendingDistricts == null || !pendingDistricts.Any())
-            {
-                MessageBox.Show("No districts to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            SyncAllButton.IsEnabled = false;
-            SyncStatusText.Text = "Syncing all districts...";
-
-            int successCount = 0;
-            int totalCount = pendingDistricts.Count;
-
-            foreach (var district in pendingDistricts.ToList())
-            {
-                if (district.IsSyncEnabled && district.SyncStatus != "Synced")
-                {
-                    bool result = await SyncSingleDistrict(district);
-                    if (result)
-                        successCount++;
-                    
-                    // Add a small delay between syncs to avoid overwhelming the server
-                    await Task.Delay(500);
-                }
-            }
-
-            SyncAllButton.IsEnabled = true;
-            SyncStatusText.Text = $"Sync completed: {successCount}/{totalCount} districts synced successfully.";
-
-            if (successCount == totalCount)
-            {
-                MessageBox.Show($"All districts synced successfully!", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-                
-                // Clear the pending list if all synced successfully
-                ClearAllSyncedDistricts();
-            }
-            else if (successCount > 0)
-            {
-                MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} districts synced.", 
-                    "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-            else
-            {
-                MessageBox.Show($"Failed to sync districts. Please check your connection and try again.", 
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            bool result = await SyncSingleDistrict(district);
+            if (result)
+                successCount++;
+            
+            await Task.Delay(500);
         }
+    }
+
+    // ADD BATCH NOTIFICATION
+    Application.Current.Dispatcher.Invoke(() =>
+    {
+        notificationsPopup?.AddBatchSyncNotification(successCount, totalCount, "districts");
+    });
+
+    SyncAllButton.IsEnabled = true;
+    SyncStatusText.Text = $"Sync completed: {successCount}/{totalCount} districts synced successfully.";
+
+    if (successCount == totalCount)
+    {
+        MessageBox.Show($"All districts synced successfully!", "Success", 
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        ClearAllSyncedDistricts();
+    }
+    else if (successCount > 0)
+    {
+        MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} districts synced.", 
+            "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+    else
+    {
+        MessageBox.Show($"Failed to sync districts. Please check your connection and try again.", 
+            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
 
         private async Task<bool> SyncSingleDistrict(SyncDistrictViewModel districtViewModel)
+{
+    try
+    {
+        districtViewModel.SyncStatus = "Syncing...";
+        districtViewModel.StatusColor = "#FFA500"; // Orange
+        districtViewModel.IsSyncEnabled = false;
+
+        bool syncResult = await SyncDistrictToServer(districtViewModel.OriginalDistrict);
+
+        if (syncResult)
         {
-            try
+            districtViewModel.SyncStatus = "Synced ✓";
+            districtViewModel.StatusColor = "#4CAF50"; // Green
+            
+            // ADD SUCCESS NOTIFICATION
+            Application.Current.Dispatcher.Invoke(() =>
             {
-                districtViewModel.SyncStatus = "Syncing...";
-                districtViewModel.StatusColor = "#FFA500"; // Orange
-                districtViewModel.IsSyncEnabled = false;
-
-                bool syncResult = await SyncDistrictToServer(districtViewModel.OriginalDistrict);
-
-                if (syncResult)
-                {
-                    districtViewModel.SyncStatus = "Synced ✓";
-                    districtViewModel.StatusColor = "#4CAF50"; // Green
-                    
-                    // Remove the district from cached districts added since it's now synced
-                    await RemoveDistrictFromPendingList(districtViewModel.OriginalDistrict);
-                    
-                    return true;
-                }
-                else
-                {
-                    districtViewModel.SyncStatus = "Failed ✗";
-                    districtViewModel.StatusColor = "#F44336"; // Red
-                    districtViewModel.IsSyncEnabled = true;
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[SyncSingleDistrict] Exception: {ex}");
-                districtViewModel.SyncStatus = "Error ✗";
-                districtViewModel.StatusColor = "#F44336"; // Red
-                districtViewModel.IsSyncEnabled = true;
-                return false;
-            }
+                notificationsPopup?.AddDistrictSyncNotification(
+                    districtViewModel.district_name, 
+                    districtViewModel.client_name, 
+                    true
+                );
+            });
+            
+            await RemoveDistrictFromPendingList(districtViewModel.OriginalDistrict);
+            return true;
         }
+        else
+        {
+            districtViewModel.SyncStatus = "Failed ✗";
+            districtViewModel.StatusColor = "#F44336"; // Red
+            districtViewModel.IsSyncEnabled = true;
+            
+            // ADD FAILURE NOTIFICATION
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                notificationsPopup?.AddDistrictSyncNotification(
+                    districtViewModel.district_name, 
+                    districtViewModel.client_name, 
+                    false
+                );
+            });
+            
+            return false;
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[SyncSingleDistrict] Exception: {ex}");
+        districtViewModel.SyncStatus = "Error ✗";
+        districtViewModel.StatusColor = "#F44336"; // Red
+        districtViewModel.IsSyncEnabled = true;
+        
+        // ADD ERROR NOTIFICATION
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            notificationsPopup?.AddDistrictSyncErrorNotification(
+                districtViewModel.district_name, 
+                districtViewModel.client_name, 
+                ex.Message
+            );
+        });
+        
+        return false;
+    }
+}
 
         private async Task<bool> SyncDistrictToServer(District district)
         {
@@ -693,6 +779,15 @@ namespace Front_essetrack.Views
             {
                 System.Diagnostics.Debug.WriteLine($"[RemoveDistrictButton_Click] Removing district: {districtToRemove.district_name}");
                 
+                // ADD REMOVAL NOTIFICATION
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    notificationsPopup?.AddDistrictRemovalNotification(
+                        districtToRemove.district_name,
+                        districtToRemove.client_name
+                    );
+                });
+                
                 // Remove from the UI collection
                 pendingDistricts.Remove(districtToRemove);
                 
@@ -703,8 +798,6 @@ namespace Front_essetrack.Views
                 if (pendingDistricts.Count == 0)
                 {
                     SyncStatusText.Text = "No pending districts to sync";
-                    
-                    // Optionally show a message when all districts are removed
                     MessageBox.Show("All pending districts have been removed.", "Info", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }

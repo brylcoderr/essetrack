@@ -5,83 +5,234 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:Front_essetrack.Views"
       mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
-      Title="PendingSyncAssets">
+      d:DesignHeight="600" d:DesignWidth="1000"
+      Title="PendingSyncAssets"
+      Unloaded="Page_Unloaded">
 
     <Page.Resources>
-        <x:Array x:Key="DummyAssets" Type="sys:String" xmlns:sys="clr-namespace:System;assembly=mscorlib">
-            <sys:String>1</sys:String>
-            <sys:String>2</sys:String>
-            <sys:String>3</sys:String>
-            <sys:String>4</sys:String>
-            <sys:String>5</sys:String>
-            <sys:String>6</sys:String>
-            <sys:String>7</sys:String>
-            <sys:String>8</sys:String>
-            <sys:String>9</sys:String>
-            <sys:String>10</sys:String>
-            <sys:String>11</sys:String>
-            <sys:String>12</sys:String>
-        </x:Array>
         <!-- Style pour scroll bar fine -->
         <Style TargetType="ScrollBar" x:Key="FineHorizontalScrollBar">
             <Setter Property="Height" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        
+        <!-- Button Styles -->
+        <Style x:Key="SyncButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#4CAF50"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="4" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#45A049"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#3E8E41"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Background" Value="#CCCCCC"/>
+                                <Setter Property="Foreground" Value="#666666"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RemoveButtonStyle" TargetType="Button" BasedOn="{StaticResource SyncButtonStyle}">
+            <Setter Property="Background" Value="#F44336"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#DA190B"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#B71C1C"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SyncAllButtonStyle" TargetType="Button" BasedOn="{StaticResource SyncButtonStyle}">
+            <Setter Property="Background" Value="#2196F3"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1976D2"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#1565C0"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Page.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <!-- Titre -->
-        <TextBlock Text="Assets" FontWeight="SemiBold" FontSize="20" Margin="32,32,32,24"/>
-        <!-- ScrollViewer + cartes -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Background="Transparent">
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="32,32,32,16">
+            <TextBlock Text="Pending Sync Assets" FontWeight="SemiBold" FontSize="24" VerticalAlignment="Center"/>
+            <TextBlock x:Name="SyncStatusText" Text="Loading..." FontSize="14" Foreground="#666666" 
+                       VerticalAlignment="Center" Margin="16,0,0,0"/>
+        </StackPanel>
+
+        <!-- Action Buttons -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="32,0,32,16">
+            <Button x:Name="SyncAllButton" Content="Sync All Assets" 
+                    Style="{StaticResource SyncAllButtonStyle}"
+                    Click="SyncAllButton_Click"/>
+            <Button Content="Refresh" 
+                    Style="{StaticResource SyncButtonStyle}"
+                    Background="#FF9800"
+                    Click="RefreshButton_Click"/>
+        </StackPanel>
+
+        <!-- Separator -->
+        <Separator Grid.Row="2" Margin="32,0,32,16"/>
+
+        <!-- ScrollViewer + Asset Cards -->
+        <ScrollViewer Grid.Row="3" 
+                      HorizontalScrollBarVisibility="Auto" 
+                      VerticalScrollBarVisibility="Auto" 
+                      Background="Transparent"
+                      Margin="16">
             <ScrollViewer.Resources>
                 <Style TargetType="ScrollBar" BasedOn="{StaticResource FineHorizontalScrollBar}"/>
             </ScrollViewer.Resources>
-            <ItemsControl x:Name="AssetItemsControl" Width="2600">
+            
+            <ItemsControl x:Name="AssetItemsControl">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Rows="2" Columns="6"/>
+                        <WrapPanel Orientation="Horizontal" ItemWidth="380" ItemHeight="320"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="16" BorderBrush="#2196F3" BorderThickness="1" Margin="16" Background="White" Height="200" Width="350">
+                        <Border CornerRadius="12" BorderBrush="#E0E0E0" BorderThickness="1" 
+                                Margin="8" Background="White" Width="360" Height="300">
+                            <Border.Effect>
+                                <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                            </Border.Effect>
                             <Grid>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="60"/>
+                                    <RowDefinition Height="50"/>
                                     <RowDefinition Height="*"/>
+                                    <RowDefinition Height="60"/>
                                 </Grid.RowDefinitions>
-                                <Border Grid.Row="0" Background="#2196F3" CornerRadius="16,16,0,0">
-                                    <TextBlock Text="Asset" Foreground="White" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="16,0"/>
+
+                                <!-- Header -->
+                                <Border Grid.Row="0" Background="#2196F3" CornerRadius="12,12,0,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
+                                        <TextBlock Text="Asset" Foreground="White" FontWeight="Bold" FontSize="16"/>
+                                        <TextBlock Text="{Binding SyncStatus, TargetNullValue=''}" 
+                                                  Foreground="White" FontWeight="SemiBold" FontSize="12"
+                                                  Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
                                 </Border>
-                                <StackPanel Grid.Row="1" Margin="16,8">
-                                    <TextBlock>
-                                        <Run Text="Equipement ID : " FontWeight="Bold"/>
-                                        <Run  Text="{Binding equipement_id}"/>
-                                    </TextBlock>
-                                    <TextBlock>
-                                        <Run Text="District : " FontWeight="Bold"/>
-                                        <Run  Text="{Binding district_name}"/>
-                                    </TextBlock>
-                                    <TextBlock>
-                                        <Run Text="Area : " FontWeight="Bold"/>
-                                        <Run  Text="{Binding area_name}"/>
-                                    </TextBlock>
-                                    <TextBlock>
-                                        <Run Text="Surface : " FontWeight="Bold"/>
-                                        <Run  Text="{Binding surface_name}"/>
-                                    </TextBlock>
-                                </StackPanel>
+
+                                <!-- Content -->
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" 
+                                              Margin="16,12,16,8">
+                                    <StackPanel>
+                                        <TextBlock Margin="0,4">
+                                            <Run Text="Equipment ID: " FontWeight="Bold"/>
+                                            <Run Text="{Binding equipment_id, TargetNullValue='N/A'}" Foreground="#2196F3"/>
+                                        </TextBlock>
+                                        
+                                        <TextBlock Margin="0,4">
+                                            <Run Text="District: " FontWeight="Bold"/>
+                                            <Run Text="{Binding district_name, TargetNullValue='N/A'}"/>
+                                        </TextBlock>
+                                        
+                                        <TextBlock Margin="0,4">
+                                            <Run Text="Area: " FontWeight="Bold"/>
+                                            <Run Text="{Binding area_name, TargetNullValue='N/A'}"/>
+                                        </TextBlock>
+                                        
+                                        <TextBlock Margin="0,4">
+                                            <Run Text="Surface: " FontWeight="Bold"/>
+                                            <Run Text="{Binding surface_name, TargetNullValue='N/A'}"/>
+                                        </TextBlock>
+                                        
+                                        <TextBlock Margin="0,4" TextWrapping="Wrap">
+                                            <Run Text="Facility: " FontWeight="Bold"/>
+                                            <Run Text="{Binding facility, TargetNullValue='N/A'}"/>
+                                        </TextBlock>
+                                        
+                                        <TextBlock Margin="0,4" TextWrapping="Wrap">
+                                            <Run Text="Manufacturer: " FontWeight="Bold"/>
+                                            <Run Text="{Binding manufacturer, TargetNullValue='N/A'}"/>
+                                        </TextBlock>
+                                        
+                                        <TextBlock Margin="0,4" TextWrapping="Wrap">
+                                            <Run Text="Description: " FontWeight="Bold"/>
+                                            <Run Text="{Binding equipement_description, TargetNullValue=''}"/>
+                                        </TextBlock>
+
+                                        <!-- Status Indicator -->
+                                        <Border Background="{Binding StatusColor, TargetNullValue=Gray}" 
+                                               CornerRadius="4" Padding="8,4" Margin="0,8,0,0"
+                                               HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding SyncStatus, TargetNullValue='Unknown'}" 
+                                                      Foreground="White" FontWeight="SemiBold" FontSize="12"/>
+                                        </Border>
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                                <!-- Action Buttons -->
+                                <Border Grid.Row="2" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0">
+                                    <StackPanel Orientation="Horizontal" 
+                                                HorizontalAlignment="Center" 
+                                                VerticalAlignment="Center" 
+                                                Margin="8">
+                                        <Button Content="Sync" 
+                                                Style="{StaticResource SyncButtonStyle}"
+                                                Tag="{Binding}"
+                                                Click="SyncAssetButton_Click"
+                                                IsEnabled="{Binding IsSyncEnabled, TargetNullValue=True}"
+                                                MinWidth="80"/>
+                                        
+                                        <Button Content="Remove" 
+                                                Style="{StaticResource RemoveButtonStyle}"
+                                                Tag="{Binding}"
+                                                Click="RemoveAssetButton_Click"
+                                                MinWidth="80"/>
+                                    </StackPanel>
+                                </Border>
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+
+        <!-- Empty State Message (shown when no assets) -->
+        <StackPanel Grid.Row="3" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed"
+                    x:Name="EmptyStatePanel">
+            <TextBlock Text="📦" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+            <TextBlock Text="No Pending Assets" FontSize="18" FontWeight="SemiBold" 
+                       HorizontalAlignment="Center" Foreground="#666666"/>
+            <TextBlock Text="All assets have been synced to the server." FontSize="14" 
+                       HorizontalAlignment="Center" Foreground="#999999" Margin="0,4"/>
+        </StackPanel>
     </Grid>
 </Page>
