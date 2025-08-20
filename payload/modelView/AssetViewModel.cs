@@ -13,7 +13,7 @@ namespace Front_essetrack.payload.modelView
 {
     public class AssetViewModel
     {
-       
+        public int Id { get; set; } // Add this property
         public string? Facility { get; set; }
         public string? Surface { get; set; }
         public string? DH { get; set; }
@@ -158,6 +158,7 @@ namespace Front_essetrack.payload.modelView
         public string Inspector { get; set; }
         public string Technical { get; set; }
         public string Template { get; set; }
+        public string CadDesigner { get; set; }
     }
 
     public class CommentViewModel

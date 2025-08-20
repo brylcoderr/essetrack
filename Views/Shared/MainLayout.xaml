@@ -482,9 +482,7 @@
                                             </Grid>
                                         </Button>
                                         <StackPanel x:Name="ReportsSubMenu" Visibility="Collapsed" Margin="0,4,0,8">
-                                            <Button Content="Ready for Review" Style="{StaticResource SubMenuButton}" Click="SubmittedReports_Click"/>
-                                            <Button Content="Rejected" Style="{StaticResource SubMenuButton}" Click="RejectedReports_Click"/>
-                                            <Button Content="Completed" Style="{StaticResource SubMenuButton}" Click="CompletedReports_Click"/>
+                                            <Button Content="Reports" Style="{StaticResource SubMenuButton}" Click="Reports_Click"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

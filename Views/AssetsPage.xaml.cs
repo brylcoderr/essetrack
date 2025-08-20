@@ -173,6 +173,7 @@ private async void LoadData()
                         var assetType = assetTypeResponse?.data?.FirstOrDefault(a => a.id == asset.asset_type_id);
                         assetsCollection.Add(new AssetViewModel
                         {
+                            Id = (int)asset.id, // Add this line to set the Id
                             EquipmentId = asset.equipment_id,
                             Facility = asset.facility,
                             Surface = asset.surface_title,
@@ -681,6 +682,7 @@ private void LoadDatafromCache()
         {
             if (AssetsGrid.SelectedItem is AssetViewModel selectedAsset)
             {
+                // MessageBox.Show($"Navigating to asset with Id: {selectedAsset.Id}", "Debug", MessageBoxButton.OK, MessageBoxImage.Information);
                 var detailsPage = new AssetPageDetails(selectedAsset);
                 NavigationService?.Navigate(detailsPage);
             }

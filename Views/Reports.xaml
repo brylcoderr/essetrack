@@ -1,0 +1,62 @@
+﻿<Page x:Class="Front_essetrack.Views.Reports"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:Front_essetrack.Views"
+      mc:Ignorable="d" 
+      d:DesignHeight="800" d:DesignWidth="1200"
+      Title="Reports"
+      Background="{DynamicResource PrimaryBackground}">
+
+    <Grid Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Page Title -->
+        <TextBlock Text="Assets - Reports" 
+                   FontSize="24" 
+                   FontWeight="SemiBold" 
+                   Margin="24,24,0,24" 
+                   Foreground="{DynamicResource PrimaryForeground}"/>
+
+        <!-- Table of Assets -->
+        <DataGrid Grid.Row="1"
+                  ItemsSource="{Binding Assets}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  IsReadOnly="True"
+                  Margin="20"
+                  HeadersVisibility="Column"
+                  RowHeight="35">
+            
+            <!-- Define columns -->
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Equipment ID" Binding="{Binding EquipmentId}" Width="150"/>
+                <DataGridTextColumn Header="Description" Binding="{Binding EquipmentDescription}" Width="250"/>
+                <DataGridTextColumn Header="Category" Binding="{Binding EquipmentCategory}" Width="200"/>
+                <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="200"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100"/>
+                <DataGridTextColumn Header="Service" Binding="{Binding Service}" Width="100"/>
+                <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="200"/>
+                <DataGridTextColumn Header="Surface" Binding="{Binding Surface}" Width="200"/>
+                <DataGridTextColumn Header="Last Inspection" Binding="{Binding last_inspection_date}" Width="150"/>
+                <DataGridTextColumn Header="Next Inspection" Binding="{Binding next_inspection_date}" Width="150"/>
+                
+                <!-- Button column -->
+                <DataGridTemplateColumn Header="Actions" Width="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="View Details"
+                                    Padding="5,2"
+                                    Margin="5,0"
+                                    Click="ViewDetails_Click"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Page>

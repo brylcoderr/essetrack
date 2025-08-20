@@ -29,4 +29,5 @@ namespace Front_essetrack.payload.api
 
         public ICollection<AssignedJobApi> divided_jobs { get; set; } = new List<AssignedJobApi>();
     }
+    
 }

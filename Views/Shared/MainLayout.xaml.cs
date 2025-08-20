@@ -215,20 +215,13 @@ namespace Front_essetrack.Views.Shared
             ContentArea.Navigate(new PendingSyncNcr());
         }
 
-        private void SubmittedReports_Click(object sender, RoutedEventArgs e)
+        
+        private void Reports_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate(new Readforeview());
+            ContentArea.Navigate(new Reports());
         }
 
-        private void RejectedReports_Click(object sender, RoutedEventArgs e)
-        {
-            ContentArea.Navigate(new Rejected());
-        }
-
-        private void CompletedReports_Click(object sender, RoutedEventArgs e)
-        {
-            ContentArea.Navigate(new Completed());
-        }
+       
 
         private void Logout_Click(object sender, RoutedEventArgs e)
         {
