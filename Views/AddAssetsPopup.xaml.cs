@@ -15,6 +15,7 @@ using Front_essetrack.Controls;
 using Front_essetrack.Models;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -389,160 +390,233 @@ namespace Front_essetrack.Views
         }
 
         private async Task AddAssetInternal(bool resetForm, bool closePopup)
+{
+    try
+    {
+        // Validate required fields with null checks
+        if (clientCombobox?.SelectedItem is not ComboBoxItem selectedClient)
         {
+            MessageBox.Show("Please select a client.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (assettypeCombobox?.SelectedItem is not ComboBoxItem selectAssetType)
+        {
+            MessageBox.Show("Please select an asset type.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (statusesCombobox?.SelectedItem is not ComboBoxItem selectedStatuses)
+        {
+            MessageBox.Show("Please select a status.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (surfaceCombobox?.SelectedItem is not ComboBoxItem selectedSurface)
+        {
+            MessageBox.Show("Please select a surface.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var equipmentID = equipmentIDField?.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(equipmentID))
+        {
+            MessageBox.Show("Equipment ID is required.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // Extract IDs directly from the ComboBox tags
+        string clientId = selectedClient.Tag?.ToString() ?? string.Empty;
+        string assetTypeId = selectAssetType.Tag?.ToString() ?? string.Empty;
+        string surfaceId = selectedSurface.Tag?.ToString() ?? string.Empty;
+        string statusValue = selectedStatuses.Content?.ToString() ?? string.Empty;
+
+        // Validate that we have valid IDs
+        if (string.IsNullOrEmpty(clientId) || clientId == "0")
+        {
+            MessageBox.Show("Invalid client ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(assetTypeId) || assetTypeId == "0")
+        {
+            MessageBox.Show("Invalid asset type ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(surfaceId) || surfaceId == "0")
+        {
+            MessageBox.Show("Invalid surface ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        // Find the objects for display names
+        var client = this.Clients?.FirstOrDefault(c => c?.id.ToString() == clientId);
+        var assetType = this.assetTypeApis?.FirstOrDefault(c => c?.id.ToString() == assetTypeId);
+        var surface = this.Surfaces?.FirstOrDefault(c => c?.id.ToString() == surfaceId);
+
+        // Handle dates safely
+        var lastInspectionDt = LastInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
+        var nextInspectionDt = NextInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
+        var dateBuilt = DateBuiltPicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
+
+        // Handle inspection types safely
+        var selectedInspectionTypes = new List<string>();
+        try
+        {
+            selectedInspectionTypes = InspectionTypeField?.SelectedItems?.Cast<string>().ToList() ?? new List<string>();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Warning: Could not get inspection types: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        string inspectionTypeJson = JsonConvert.SerializeObject(selectedInspectionTypes);
+
+        // Create asset with the actual IDs from the ComboBox tags
+        var asset = new Asset
+        {
+            Client = clientId?.ToString() ?? "",
+            Surface = surfaceId?.ToString() ?? "",
+            EquipmentId = equipmentID?.ToString() ?? "",
+            AssetType = assetTypeId?.ToString() ?? "",
+            LastInspectionDate = lastInspectionDt,
+            NextInspectionDate = nextInspectionDt,
+            inspection_observation = InspectionObservationField?.Text?.Trim() ?? "",
+            inspection_recommendation = InspectionRecommendationField?.Text?.Trim() ?? "",
+            InspectionType = inspectionTypeJson,
+            Facility = FacilityField?.Text?.Trim() ?? "",
+            DH = DHField?.Text?.Trim() ?? "",
+            SerialNumber = SerialNumberField?.Text?.Trim() ?? "",
+            CRN = CRNField?.Text?.Trim() ?? "",
+            NationalBoard = NationalBoardField?.Text?.Trim() ?? "",
+            EquipmentDescription = EquipmentDescriptionField?.Text?.Trim() ?? "",
+            EquipmentCategory = EquipmentCategoryField?.Text?.Trim() ?? "",
+            Manufacturer = ManufacturerField?.Text?.Trim() ?? "",
+            DateBuilt = dateBuilt,
+            Manway = MawpField?.Text?.Trim() ?? "",
+            ANumber = ANumberField?.Text?.Trim() ?? "",
+            Service = SerivceField?.Text?.Trim() ?? "",
+            Status = statusValue
+        };
+
+        // Check if online or offline
+        if (NetworkService.Instance.IsConnectedToInternet())
+        {
+            // Try to add asset to server first
+            bool serverSuccess = await AddAssetToServerAsync(asset);
+            if (!serverSuccess)
+            {
+                MessageBox.Show("Failed to add asset to server. Operation cancelled.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+        }
+        else
+        {
+            // Add to CachedAssetsAdded for server sync later
             try
             {
-                // Validate required fields with null checks
-                if (clientCombobox?.SelectedItem is not ComboBoxItem selectedClient)
+                var cachedAssetsAdded = Properties.Settings.Default.CachedAssetsAdded;
+                var cachedAssetsAddedList = new List<Asset>();
+
+                if (!string.IsNullOrEmpty(cachedAssetsAdded))
                 {
-                    MessageBox.Show("Please select a client.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                if (assettypeCombobox?.SelectedItem is not ComboBoxItem selectAssetType)
-                {
-                    MessageBox.Show("Please select an asset type.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
+                    cachedAssetsAddedList = JsonConvert.DeserializeObject<List<Asset>>(cachedAssetsAdded) ?? new List<Asset>();
                 }
 
-                if (statusesCombobox?.SelectedItem is not ComboBoxItem selectedStatuses)
-                {
-                    MessageBox.Show("Please select a status.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
+                cachedAssetsAddedList.Add(asset);
 
-                if (surfaceCombobox?.SelectedItem is not ComboBoxItem selectedSurface)
-                {
-                    MessageBox.Show("Please select a surface.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
+                string jsonDataAdded = JsonConvert.SerializeObject(cachedAssetsAddedList);
+                Properties.Settings.Default.CachedAssetsAdded = jsonDataAdded;
+                Properties.Settings.Default.Save();
 
-                var equipmentID = equipmentIDField?.Text?.Trim();
-                if (string.IsNullOrWhiteSpace(equipmentID))
-                {
-                    MessageBox.Show("Equipment ID is required.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                // Extract IDs directly from the ComboBox tags - this is the fix!
-                string clientId = selectedClient.Tag?.ToString() ?? string.Empty;
-                string assetTypeId = selectAssetType.Tag?.ToString() ?? string.Empty;
-                string surfaceId = selectedSurface.Tag?.ToString() ?? string.Empty;
-                string statusValue = selectedStatuses.Content?.ToString() ?? string.Empty;
-
-                // Validate that we have valid IDs
-                if (string.IsNullOrEmpty(clientId) || clientId == "0")
-                {
-                    MessageBox.Show("Invalid client ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(assetTypeId) || assetTypeId == "0")
-                {
-                    MessageBox.Show("Invalid asset type ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(surfaceId) || surfaceId == "0")
-                {
-                    MessageBox.Show("Invalid surface ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                // Find the objects for display names (optional, just for the view model)
-                var client = this.Clients?.FirstOrDefault(c => c?.id.ToString() == clientId);
-                var assetType = this.assetTypeApis?.FirstOrDefault(c => c?.id.ToString() == assetTypeId);
-                var surface = this.Surfaces?.FirstOrDefault(c => c?.id.ToString() == surfaceId);
-                // Handle dates safely
-                var lastInspectionDt = LastInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
-                var nextInspectionDt = NextInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
-                var dateBuilt = DateBuiltPicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
-                // Handle inspection types safely
-                var selectedInspectionTypes = new List<string>();
-                try
-                {
-                    selectedInspectionTypes = InspectionTypeField?.SelectedItems?.Cast<string>().ToList() ?? new List<string>();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Warning: Could not get inspection types: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
-                string inspectionTypeJson = JsonConvert.SerializeObject(selectedInspectionTypes);
-                // Create asset with the actual IDs from the ComboBox tags
-                var asset = new Asset
-                {
-                    Client = clientId?.ToString() ?? "",  // Use the extracted ID
-                    Surface = surfaceId?.ToString() ?? "", // Use the extracted ID
-                    EquipmentId = equipmentID?.ToString() ?? "",
-                    AssetType = assetTypeId?.ToString() ?? "", // Use the extracted ID
-                    LastInspectionDate = lastInspectionDt,
-                    NextInspectionDate = nextInspectionDt,
-                    inspection_observation = InspectionObservationField?.Text?.Trim() ?? "",
-                    inspection_recommendation = InspectionRecommendationField?.Text?.Trim() ?? "",
-                    InspectionType = inspectionTypeJson,
-                    Facility = FacilityField?.Text?.Trim() ?? "",
-                    DH = DHField?.Text?.Trim() ?? "",
-                    SerialNumber = SerialNumberField?.Text?.Trim() ?? "",
-                    CRN = CRNField?.Text?.Trim() ?? "",
-                    NationalBoard = NationalBoardField?.Text?.Trim() ?? "",
-                    EquipmentDescription = EquipmentDescriptionField?.Text?.Trim() ?? "",
-                    EquipmentCategory = EquipmentCategoryField?.Text?.Trim() ?? "",
-                    Manufacturer = ManufacturerField?.Text?.Trim() ?? "",
-                    DateBuilt = dateBuilt,
-                    Manway = MawpField?.Text?.Trim() ?? "",
-                    ANumber = ANumberField?.Text?.Trim() ?? "",
-                    Service = SerivceField?.Text?.Trim() ?? "",
-                    Status = statusValue // Use the extracted status
-                };
-                // Try to add asset to server first
-                bool serverSuccess = await AddAssetToServerAsync(asset);
-                if (!serverSuccess)
-                {
-                    MessageBox.Show("Failed to add asset to server. Operation cancelled.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                // Only create and raise the view model if server call succeeded
-                var assetViewModel = new AssetViewModel
-                {
-                    Client = client?.name ?? selectedClient?.Content?.ToString() ?? "",
-                    EquipmentId = asset.EquipmentId,
-                    AssetType = assetType?.title ?? selectAssetType?.Content?.ToString() ?? "",
-                    last_inspection_date = LastInspectionDatePicker?.SelectedDate.HasValue == true
-                        ? DateOnly.FromDateTime(LastInspectionDatePicker.SelectedDate.Value)
-                        : null,
-                    next_inspection_date = NextInspectionDatePicker?.SelectedDate.HasValue == true
-                        ? DateOnly.FromDateTime(NextInspectionDatePicker.SelectedDate.Value)
-                        : null,
-                    Facility = asset.Facility,
-                    Surface = surface?.surface_name ?? selectedSurface?.Content?.ToString() ?? "",
-                    DH = asset.DH,
-                    SerialNumber = asset.SerialNumber,
-                    CRN = asset.CRN,
-                    NationalBoard = asset.NationalBoard,
-                    EquipmentDescription = asset.EquipmentDescription,
-                    EquipmentCategory = asset.EquipmentCategory,
-                    Manufacturer = asset.Manufacturer,
-                    DateBuilt = dateBuilt,
-                    Manway = asset.Manway,
-                    ANumber = asset.ANumber,
-                    Service = asset.Service,
-                    Status = asset.Status,
-                    InspectionType = asset.InspectionType
-                };
-
-                // Notify success
-                AssetAdded?.Invoke(this, assetViewModel);
-                MessageBox.Show("Asset added successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-
-                if (closePopup)
-                    PopupClosed?.Invoke(this, EventArgs.Empty);
-
-                if (resetForm)
-                    ResetForm();
+                MessageBox.Show("Asset saved to pending cache for sync when online", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in AddAssetInternal: {ex.Message}\n\nStack Trace: {ex.StackTrace}", "Critical Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Failed to save asset in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
             }
         }
+
+        // Create view model for UI update
+        var assetViewModel = new AssetViewModel
+        {
+            Client = client?.name ?? selectedClient?.Content?.ToString() ?? "",
+            EquipmentId = asset.EquipmentId,
+            AssetType = assetType?.title ?? selectAssetType?.Content?.ToString() ?? "",
+            last_inspection_date = LastInspectionDatePicker?.SelectedDate.HasValue == true
+                ? DateOnly.FromDateTime(LastInspectionDatePicker.SelectedDate.Value)
+                : null,
+            next_inspection_date = NextInspectionDatePicker?.SelectedDate.HasValue == true
+                ? DateOnly.FromDateTime(NextInspectionDatePicker.SelectedDate.Value)
+                : null,
+            Facility = asset.Facility,
+            Surface = surface?.surface_name ?? selectedSurface?.Content?.ToString() ?? "",
+            DH = asset.DH,
+            SerialNumber = asset.SerialNumber,
+            CRN = asset.CRN,
+            NationalBoard = asset.NationalBoard,
+            EquipmentDescription = asset.EquipmentDescription,
+            EquipmentCategory = asset.EquipmentCategory,
+            Manufacturer = asset.Manufacturer,
+            DateBuilt = dateBuilt,
+            Manway = asset.Manway,
+            ANumber = asset.ANumber,
+            Service = asset.Service,
+            Status = asset.Status,
+            InspectionType = asset.InspectionType
+        };
+
+        // Update main cache with the new asset
+        UpdateMainCacheWithNewAsset(assetViewModel);
+
+        // Notify success
+        AssetAdded?.Invoke(this, assetViewModel);
+        
+        if (NetworkService.Instance.IsConnectedToInternet())
+        {
+            MessageBox.Show("Asset added successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        if (closePopup)
+            PopupClosed?.Invoke(this, EventArgs.Empty);
+
+        if (resetForm)
+            ResetForm();
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Error in AddAssetInternal: {ex.Message}\n\nStack Trace: {ex.StackTrace}", "Critical Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+
+private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
+{
+    try
+    {
+        var cachedAssets = Properties.Settings.Default.CachedAssets;
+        var cachedAssetsList = new List<AssetViewModel>();
+
+        if (!string.IsNullOrEmpty(cachedAssets))
+        {
+            cachedAssetsList = JsonConvert.DeserializeObject<List<AssetViewModel>>(cachedAssets) ?? new List<AssetViewModel>();
+        }
+
+        // Check if asset already exists (by EquipmentId)
+        if (!cachedAssetsList.Any(a => a.EquipmentId?.Equals(assetViewModel.EquipmentId, StringComparison.OrdinalIgnoreCase) == true))
+        {
+            cachedAssetsList.Add(assetViewModel);
+
+            string jsonData = JsonConvert.SerializeObject(cachedAssetsList);
+            Properties.Settings.Default.CachedAssets = jsonData;
+            Properties.Settings.Default.Save();
+        }
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"[UpdateMainCacheWithNewAsset] Exception: {ex}");
+    }
+}
 
         private void ResetForm()
         {
@@ -621,6 +695,68 @@ namespace Front_essetrack.Views
                 Debug.WriteLine($"Error in OnPropertyChanged: {ex.Message}");
             }
         }
+
+
+        public async Task<bool> SyncCachedAssetsAsync()
+{
+    try
+    {
+        var cachedAssetsAdded = Properties.Settings.Default.CachedAssetsAdded;
+        if (string.IsNullOrEmpty(cachedAssetsAdded))
+            return true; // Nothing to sync
+
+        var cachedAssetsList = JsonConvert.DeserializeObject<List<Asset>>(cachedAssetsAdded);
+        if (cachedAssetsList == null || !cachedAssetsList.Any())
+            return true; // Nothing to sync
+
+        var successfulSyncs = new List<Asset>();
+        
+        foreach (var asset in cachedAssetsList)
+        {
+            try
+            {
+                bool success = await AddAssetToServerAsync(asset);
+                if (success)
+                {
+                    successfulSyncs.Add(asset);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SyncCachedAssetsAsync] Error syncing asset {asset.EquipmentId}: {ex}");
+                // Continue with other assets
+            }
+        }
+
+        // Remove successfully synced assets from cache
+        if (successfulSyncs.Any())
+        {
+            var remainingAssets = cachedAssetsList.Except(successfulSyncs).ToList();
+            
+            if (remainingAssets.Any())
+            {
+                string jsonDataRemaining = JsonConvert.SerializeObject(remainingAssets);
+                Properties.Settings.Default.CachedAssetsAdded = jsonDataRemaining;
+            }
+            else
+            {
+                Properties.Settings.Default.CachedAssetsAdded = "";
+            }
+            
+            Properties.Settings.Default.Save();
+            
+            MessageBox.Show($"Successfully synced {successfulSyncs.Count} cached assets to server", 
+                          "Sync Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        return successfulSyncs.Count == cachedAssetsList.Count; // True if all synced successfully
+    }
+    catch (Exception ex)
+    {
+        MessageBox.Show($"Error syncing cached assets: {ex.Message}", "Sync Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        return false;
+    }
+}
 
         private async Task<bool> AddAssetToServerAsync(Asset asset)
         {
@@ -942,6 +1078,44 @@ namespace Front_essetrack.Views
             statusesCombobox.Items.Add(new ComboBoxItem { Content = "out-of-service" });
             statusesCombobox.Items.Add(new ComboBoxItem { Content = "disconnected" });
         }
+
+
+        private bool CheckAssetExistsInCache(string equipmentId)
+{
+    try
+    {
+        // Check in main cached assets
+        var cachedAssets = Properties.Settings.Default.CachedAssets;
+        if (!string.IsNullOrEmpty(cachedAssets))
+        {
+            var cachedAssetsList = JsonConvert.DeserializeObject<List<AssetViewModel>>(cachedAssets);
+            if (cachedAssetsList != null && cachedAssetsList.Any(a => 
+                string.Equals(a.EquipmentId, equipmentId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        // Check in pending cached assets (offline additions)
+        var cachedAssetsAdded = Properties.Settings.Default.CachedAssetsAdded;
+        if (!string.IsNullOrEmpty(cachedAssetsAdded))
+        {
+            var cachedAssetsAddedList = JsonConvert.DeserializeObject<List<Asset>>(cachedAssetsAdded);
+            if (cachedAssetsAddedList != null && cachedAssetsAddedList.Any(a => 
+                string.Equals(a.EquipmentId, equipmentId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"Error checking asset existence in cache: {ex.Message}");
+        return false;
+    }
+}
     }
 
 }
