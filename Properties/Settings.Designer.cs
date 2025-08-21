@@ -235,6 +235,14 @@ namespace Front_essetrack.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string CachedJobAssets
+        {
+            get => (string)this["CachedJobAssets"];
+            set => this["CachedJobAssets"] = value;
+        }
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
         public string CachedDistricts
         {
             get => (string)this["CachedDistricts"];

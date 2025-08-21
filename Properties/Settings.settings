@@ -47,6 +47,9 @@
     <Setting Name="CachedAssignedJobs" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
+    <Setting Name="CachedJobAssets" Type="System.String" Scope="User">
+       <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="CachedSurfaces" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
