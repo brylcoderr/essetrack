@@ -1,0 +1,44 @@
+﻿1. Reports allow a user to export - the option should not be available to the user
+
+
+2. Reports do not pull data - they are currently blank.
+
+3. Some report drop downs do not have data (example below)
+
+4. Calculations do not work - built in calculations do not work.
+5. Issues with some tables
+
+
+6. Drawing tool does not save the drawing
+
+7. Drawing tool does not pull the item sections from the web What it has
+
+
+What it should have (sections change as we update them on the web)
+
+
+
+
+8. Tables not filling default values. Example below. What the desktop app has
+
+
+What it should have
+
+9. Sign off isn't missing - but should be the last section with the ability for the user to enter their PIN to add their signature. Refer to the web version for reference.
+
+10. Create a district > Client does not show any clients unless you go to the clients menu for it to load them first
+
+
+11. Adding data to the system does not save it. I added a district and it wasn't saved. I added the district "Nov 26 district" which didn't save online and doesn't show in the desktop app when adding an area. Same issue in the Area and Surface.
+
+12. Assets section is blank
+
+13. NCR windows isn't responsive. I can only add the NCR Title and sometimes other controls work.
+14. What's the section?
+
+
+
+
+
+
+

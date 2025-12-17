@@ -251,6 +251,9 @@ namespace Front_essetrack.Views
                 
                 if (success)
                 {
+                    // Save to local database
+                    await addAreaToDBAsync(area);
+                    
                     // Update the main cache with the new area
                     UpdateMainCacheWithNewArea(area, district.title);
                     
@@ -286,6 +289,9 @@ namespace Front_essetrack.Views
                     
                     System.Diagnostics.Debug.WriteLine($"Area saved to pending cache for sync when online");
 
+                    // Save to local database
+                    await addAreaToDBAsync(area);
+                    
                     // Update the main cache with the new area
                     UpdateMainCacheWithNewArea(area, district.title);
 
@@ -435,6 +441,23 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Error adding area to db: {ex.InnerException}");
+            }
+        }
+
+        private async Task addAreaToDBAsync(Area area)
+        {
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    db.Areas.Add(area);
+                    await db.SaveChangesAsync();
+                    System.Diagnostics.Debug.WriteLine($"[addAreaToDBAsync] Area saved to database: {area.Title}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[addAreaToDBAsync] Error adding area to database: {ex.Message}\n{ex.InnerException}");
             }
         }
     }

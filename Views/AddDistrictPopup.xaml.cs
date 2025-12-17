@@ -199,6 +199,9 @@ namespace Front_essetrack.Views
                 
                 if (success)
                 {
+                    // Save to local database
+                    await AddDistrictToDBAsync(district);
+                    
                     // Update the main cache with the new district
                     UpdateMainCacheWithNewDistrict(district, client.name);
                     
@@ -210,6 +213,9 @@ namespace Front_essetrack.Views
             {
                 try
                 {
+                    // Save to local database first
+                    await AddDistrictToDBAsync(district);
+                    
                     // Add to CachedDistrictsAdded for server sync later
                     var cachedDistrictsAdded = Properties.Settings.Default.CachedDistrictsAdded ?? "[]";
                     var cachedDistrictsAddedList = JsonConvert.DeserializeObject<List<District>>(cachedDistrictsAdded) 
@@ -341,6 +347,23 @@ namespace Front_essetrack.Views
         private void OnCancelClick(object sender, RoutedEventArgs e)
         {
             Window.GetWindow(this)?.Close();
+        }
+
+        private async Task AddDistrictToDBAsync(District district)
+        {
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    db.Districts.Add(district);
+                    await db.SaveChangesAsync();
+                    System.Diagnostics.Debug.WriteLine($"[AddDistrictToDBAsync] District saved to database: {district.DistrictName}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[AddDistrictToDBAsync] Error adding district to database: {ex.Message}\n{ex.InnerException}");
+            }
         }
 
         private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

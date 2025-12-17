@@ -1133,86 +1133,62 @@ namespace Front_essetrack.Views
         {
             try
             {
-                // Créer un fichier temporaire pour dessiner une image valide par défaut
-                string tempFilePath = Path.Combine(Path.GetTempPath(), $"DefaultDrawing_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+                // Get canvas data from WebView2 using JavaScript
+                string canvasDataUrl = await drawingWebView.ExecuteScriptAsync(
+                    "document.getElementById('drawing-canvas').toDataURL('image/png')");
                 
-                try
+                if (!string.IsNullOrEmpty(canvasDataUrl) && canvasDataUrl != "null")
                 {
-                    // Créer une image par défaut avec WPF
-                    int width = 800;
-                    int height = 600;
+                    // Remove the data URL prefix to get base64 string
+                    string base64 = canvasDataUrl.Replace("\"", "").Replace("data:image/png;base64,", "");
                     
-                    // Créer un DrawingVisual pour dessiner
-                    DrawingVisual drawingVisual = new DrawingVisual();
-                    using (DrawingContext drawingContext = drawingVisual.RenderOpen())
-                    {
-                        // Dessiner un fond blanc
-                        drawingContext.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
-                        
-                        // Dessiner un cadre gris
-                        Pen borderPen = new Pen(Brushes.Gray, 2);
-                        drawingContext.DrawRectangle(null, borderPen, new Rect(10, 10, width - 20, height - 20));
-                        
-                        // Dessiner un texte
-                        FormattedText text = new FormattedText(
-                            $"Dessin créé le {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
-                            System.Globalization.CultureInfo.CurrentCulture,
-                            FlowDirection.LeftToRight,
-                            new Typeface("Arial"),
-                            14,
-                            Brushes.Black,
-                            VisualTreeHelper.GetDpi(drawingVisual).PixelsPerDip);
-                        
-                        drawingContext.DrawText(text, new Point(20, 20));
-                    }
+                    // Convert base64 to bytes
+                    byte[] imageBytes = Convert.FromBase64String(base64);
                     
-                    // Convertir le DrawingVisual en RenderTargetBitmap
-                    RenderTargetBitmap renderTargetBitmap = new RenderTargetBitmap(
-                        width, height, 96, 96, PixelFormats.Pbgra32);
-                    renderTargetBitmap.Render(drawingVisual);
-                    
-                    // Créer un encoder PNG et sauvegarder l'image
-                    PngBitmapEncoder pngEncoder = new PngBitmapEncoder();
-                    pngEncoder.Frames.Add(BitmapFrame.Create(renderTargetBitmap));
-                    
-                    using (FileStream fileStream = new FileStream(tempFilePath, FileMode.Create))
-                    {
-                        pngEncoder.Save(fileStream);
-                    }
-                    
-                    // Créer un répertoire pour stocker les dessins
-                    string drawingsDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "EsseTrack", "Drawings");
+                    // Create drawings directory
+                    string drawingsDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), 
+                        "EsseTrack", "Drawings");
                     Directory.CreateDirectory(drawingsDir);
                     
-                    // Créer un nom de fichier unique
+                    // Create unique filename
                     string fileName = $"Drawing_{DateTime.Now:yyyyMMdd_HHmmss}.png";
                     string filePath = Path.Combine(drawingsDir, fileName);
                     
-                    // Copier le fichier temporaire vers l'emplacement permanent
-                    File.Copy(tempFilePath, filePath, true);
+                    // Save the image file
+                    File.WriteAllBytes(filePath, imageBytes);
+                    System.Diagnostics.Debug.WriteLine($"Drawing saved successfully to: {filePath}");
                     
-                    // Retourner à la page précédente avec le chemin de l'image
+                    // Return to previous page with the drawing path
                     if (NavigationService?.CanGoBack == true)
                     {
-                        // Vérifier si la page précédente est une InspectionPage
-                        if (NavigationService.GetNavigationService(this).Content is InspectionPage inspectionPage)
+                        // Check if previous page is InspectionPage
+                        var navService = NavigationService.GetNavigationService(this);
+                        if (navService?.Content is InspectionPage inspectionPage)
                         {
-                            // Appeler la méthode pour ajouter le dessin à la page d'inspection
+                            // Call method to add drawing to inspection page
                             inspectionPage.AddDrawingFromPath(filePath);
-                            System.Diagnostics.Debug.WriteLine("Dessin sauvegardé avec succès!");
+                            System.Diagnostics.Debug.WriteLine("Drawing added to inspection page!");
                         }
                         
                         NavigationService.GoBack();
                     }
+                    
+                    MessageBox.Show($"Drawing saved successfully!\n\nFile: {fileName}", "Success", 
+                        MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                catch (Exception ex)
+                else
                 {
-                    System.Diagnostics.Debug.WriteLine($"Erreur lors de la création de l'image: {ex.Message}");
+                    MessageBox.Show("Failed to extract drawing from canvas. Please try again.", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Canvas data URL was empty or null");
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Erreur lors de la sauvegarde: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Error saving drawing: {ex.Message}\n{ex.StackTrace}");
+                MessageBox.Show($"Error saving drawing: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

@@ -15,6 +15,7 @@ using Front_essetrack.Services;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
+using Front_essetrack.database;
 
 namespace Front_essetrack.Views
 {
@@ -205,6 +206,23 @@ namespace Front_essetrack.Views
             Window.GetWindow(this)?.Close();
         }
 
+        private async Task AddSurfaceToDBAsync(Surface surface)
+        {
+            try
+            {
+                using (var db = new AppDbContext())
+                {
+                    db.Surfaces.Add(surface);
+                    await db.SaveChangesAsync();
+                    System.Diagnostics.Debug.WriteLine($"[AddSurfaceToDBAsync] Surface saved to database: {surface.SurfaceName}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[AddSurfaceToDBAsync] Error adding surface to database: {ex.Message}\n{ex.InnerException}");
+            }
+        }
+
         private async void OnAddClick(object sender, RoutedEventArgs e)
         {
             var selectedItem = AreaComboBox.SelectedItem as ComboBoxItem;
@@ -253,6 +271,9 @@ namespace Front_essetrack.Views
                 
                 if (success)
                 {
+                    // Save to local database
+                    await AddSurfaceToDBAsync(surface);
+                    
                     // Update the main cache with the new surface
                     UpdateMainCacheWithNewSurface(surface, area.area_title);
                     
@@ -265,6 +286,9 @@ namespace Front_essetrack.Views
             {
                 try
                 {
+                    // Save to local database first
+                    await AddSurfaceToDBAsync(surface);
+                    
                     // Get existing cached surfaces added or initialize empty list
                     var cachedSurfacesAdded = Properties.Settings.Default.CachedSurfacesAdded;
                     List<Surface> cachedSurfacesAddedList;
