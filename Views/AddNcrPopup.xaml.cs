@@ -60,7 +60,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadAssets][General] Exception: {ex}");
-                MessageBox.Show($"Unexpected error in LoadAssets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Unexpected error in LoadAssets: {ex.Message}");
             }
         }
 
@@ -85,7 +85,7 @@ namespace Front_essetrack.Views
 
                         if (apiResponse?.data == null || !apiResponse.data.Any())
                         {
-                            MessageBox.Show($"No Assets found. Server message: {apiResponse?.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine($"No Assets found. Server message: {apiResponse?.message}");
                             return;
                         }
 
@@ -113,8 +113,8 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadAssetsFromServer] Exception: {ex}");
-                MessageBox.Show($"Failed to load data from server: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                
+                System.Diagnostics.Debug.WriteLine($"Failed to load data from server: {ex.Message}");
+
                 // Fallback to cache if server load fails
                 LoadAssetsFromCache();
             }
@@ -163,7 +163,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadAssetsFromCache] Exception: {ex}");
-                MessageBox.Show($"Error loading cached assets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading cached assets: {ex.Message}");
             }
         }
 
@@ -220,14 +220,15 @@ namespace Front_essetrack.Views
             
             if (string.IsNullOrWhiteSpace(TitleTextBox.Text) || selectedAsset == null || selectedAsset.IsEnabled == false)
             {
-                MessageBox.Show("Please fill in all required fields (Title and Asset).", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please fill in all required fields (Title and Asset).");
                 return;
             }
 
-            var asset = this.assetApi.FirstOrDefault(c => c.equipment_id == selectedAsset?.Content.ToString());
+            string equipmentId = selectedAsset?.Content?.ToString() ?? "";
+            var asset = this.assetApi.FirstOrDefault(c => c.equipment_id == equipmentId);
             if (asset == null)
             {
-                MessageBox.Show("Selected asset not found in the loaded asset list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Selected asset not found in the loaded asset list.");
                 return;
             }
 
@@ -239,6 +240,10 @@ namespace Front_essetrack.Views
             System.Diagnostics.Debug.WriteLine($"  - IsConnectedToInternet: {NetworkService.Instance.IsConnectedToInternet()}");
 
             var creationDate = creationDatePicker.Text.Trim();
+
+            // Append to unified offline file (always, regardless of online/offline)
+            var logData = $"Asset Equipment ID: {asset.equipment_id}\nClient: {asset.client_name}\nNCR Title: {TitleTextBox.Text}\nCreation Date: {creationDate}\nNote: {NoteTextBox.Text}";
+            Front_essetrack.Services.UnifiedOfflineLogger.AppendData("NCR", logData);
 
             // Determine the CompanyAssetId to use
             int? companyAssetId = null;
@@ -303,7 +308,7 @@ namespace Front_essetrack.Views
                     Properties.Settings.Default.CachedNcrsAdded = jsonDataAdded;
                     Properties.Settings.Default.Save();
                     
-                    MessageBox.Show($"NCR saved to pending cache for sync when online", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine($"NCR saved to pending cache for sync when online");
 
                     // Update the main cache with the new NCR
                     UpdateMainCacheWithNewNcr(ncr);
@@ -314,7 +319,7 @@ namespace Front_essetrack.Views
                 catch (Exception ex)
                 {
                     System.Diagnostics.Debug.WriteLine($"[SaveButton_Click] Offline save exception: {ex}");
-                    MessageBox.Show($"Failed to save NCR in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to save NCR in offline mode: {ex.Message}");
                 }
             }
         }
@@ -409,25 +414,25 @@ namespace Front_essetrack.Views
                                 dynamic jsonResponse = JsonConvert.DeserializeObject(json);
                                 if (jsonResponse != null && jsonResponse.status == 1)
                                 {
-                                    MessageBox.Show("NCR created successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine("NCR created successfully!");
                                     return true;
                                 }
                                 else if (jsonResponse != null && jsonResponse.message != null)
                                 {
-                                    MessageBox.Show($"Server message: {jsonResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                    System.Diagnostics.Debug.WriteLine($"Server message: {jsonResponse.message}");
                                     return false;
                                 }
                             }
                             catch (Exception parseEx)
                             {
                                 System.Diagnostics.Debug.WriteLine($"[AddNcrToServerAsync] Parse error: {parseEx}");
-                                MessageBox.Show("NCR added but response parsing failed", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine("NCR added but response parsing failed");
                                 return true;
                             }
                         }
                         else
                         {
-                            MessageBox.Show($"Failed to add NCR. Status: {response.StatusCode}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Failed to add NCR. Status: {response.StatusCode}");
                             return false;
                         }
                     }
@@ -438,7 +443,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[AddNcrToServerAsync] Exception: {ex}");
-                MessageBox.Show($"An error occurred while creating the NCR: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"An error occurred while creating the NCR: {ex.Message}");
                 return false;
             }
         }

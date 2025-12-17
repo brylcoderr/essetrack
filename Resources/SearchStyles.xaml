@@ -3,8 +3,8 @@
 
     <!-- Style pour la barre de recherche -->
     <Style x:Key="SearchBoxStyle" TargetType="Border">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="6"/>
         <Setter Property="Height" Value="40"/>
@@ -12,10 +12,12 @@
 
     <!-- Style pour le bouton de filtre -->
     <Style x:Key="FilterButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Height" Value="40"/>
+        <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -26,20 +28,20 @@
                         <ContentPresenter HorizontalAlignment="Center" 
                                         VerticalAlignment="Center"/>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <!-- Style pour la bordure de la boîte de recherche -->
     <Style x:Key="SearchBoxBorder" TargetType="Border">
-        <Setter Property="Background" Value="#F8FAFC"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource SecondaryBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="6"/>
         <Setter Property="Height" Value="40"/>
@@ -51,7 +53,7 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="Foreground" Value="#64748B"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -59,7 +61,7 @@
                             BorderThickness="{TemplateBinding BorderThickness}">
                         <Grid>
                             <TextBlock Text="Search..."
-                                     Foreground="#94A3B8"
+                                     Foreground="{DynamicResource DisabledForeground}"
                                      Margin="2,0,0,0"
                                      VerticalAlignment="Center">
                                 <TextBlock.Style>

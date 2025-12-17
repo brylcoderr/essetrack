@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -132,7 +132,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error initializing inspection type combo: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error initializing inspection type combo: {ex.Message}");
             }
         }
 
@@ -145,7 +145,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in popup loaded: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in popup loaded: {ex.Message}");
             }
         }
 
@@ -396,31 +396,31 @@ namespace Front_essetrack.Views
         // Validate required fields with null checks
         if (clientCombobox?.SelectedItem is not ComboBoxItem selectedClient)
         {
-            MessageBox.Show("Please select a client.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine("Please select a client.");
             return;
         }
         if (assettypeCombobox?.SelectedItem is not ComboBoxItem selectAssetType)
         {
-            MessageBox.Show("Please select an asset type.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine("Please select an asset type.");
             return;
         }
 
         if (statusesCombobox?.SelectedItem is not ComboBoxItem selectedStatuses)
         {
-            MessageBox.Show("Please select a status.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine("Please select a status.");
             return;
         }
 
         if (surfaceCombobox?.SelectedItem is not ComboBoxItem selectedSurface)
         {
-            MessageBox.Show("Please select a surface.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine("Please select a surface.");
             return;
         }
 
         var equipmentID = equipmentIDField?.Text?.Trim();
         if (string.IsNullOrWhiteSpace(equipmentID))
         {
-            MessageBox.Show("Equipment ID is required.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine("Equipment ID is required.");
             return;
         }
 
@@ -433,19 +433,19 @@ namespace Front_essetrack.Views
         // Validate that we have valid IDs
         if (string.IsNullOrEmpty(clientId) || clientId == "0")
         {
-            MessageBox.Show("Invalid client ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Invalid client ID. Please try again.");
             return;
         }
 
         if (string.IsNullOrEmpty(assetTypeId) || assetTypeId == "0")
         {
-            MessageBox.Show("Invalid asset type ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Invalid asset type ID. Please try again.");
             return;
         }
 
         if (string.IsNullOrEmpty(surfaceId) || surfaceId == "0")
         {
-            MessageBox.Show("Invalid surface ID. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Invalid surface ID. Please try again.");
             return;
         }
 
@@ -459,6 +459,10 @@ namespace Front_essetrack.Views
         var nextInspectionDt = NextInspectionDatePicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
         var dateBuilt = DateBuiltPicker?.SelectedDate?.ToString("yyyy-MM-dd") ?? "";
 
+        // Append to unified offline file (always, regardless of online/offline)
+    var logData = $"Client: {client?.name}\nEquipment ID: {equipmentID}\nSurface: {surface?.surface_name}\nAsset Type: {assetType?.title}\nStatus: {statusValue}\nLast Inspection: {lastInspectionDt}\nNext Inspection: {nextInspectionDt}\nDate Built: {dateBuilt}";
+        Front_essetrack.Services.UnifiedOfflineLogger.AppendData("Asset", logData);
+
         // Handle inspection types safely
         var selectedInspectionTypes = new List<string>();
         try
@@ -467,7 +471,7 @@ namespace Front_essetrack.Views
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Warning: Could not get inspection types: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine($"Warning: Could not get inspection types: {ex.Message}");
         }
         string inspectionTypeJson = JsonConvert.SerializeObject(selectedInspectionTypes);
 
@@ -505,7 +509,7 @@ namespace Front_essetrack.Views
             bool serverSuccess = await AddAssetToServerAsync(asset);
             if (!serverSuccess)
             {
-                MessageBox.Show("Failed to add asset to server. Operation cancelled.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Failed to add asset to server. Operation cancelled.");
                 return;
             }
         }
@@ -528,11 +532,11 @@ namespace Front_essetrack.Views
                 Properties.Settings.Default.CachedAssetsAdded = jsonDataAdded;
                 Properties.Settings.Default.Save();
 
-                MessageBox.Show("Asset saved to pending cache for sync when online", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine("Asset saved to pending cache for sync when online");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to save asset in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to save asset in offline mode: {ex.Message}");
                 return;
             }
         }
@@ -574,7 +578,7 @@ namespace Front_essetrack.Views
         
         if (NetworkService.Instance.IsConnectedToInternet())
         {
-            MessageBox.Show("Asset added successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Diagnostics.Debug.WriteLine("Asset added successfully!");
         }
 
         if (closePopup)
@@ -585,7 +589,7 @@ namespace Front_essetrack.Views
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Error in AddAssetInternal: {ex.Message}\n\nStack Trace: {ex.StackTrace}", "Critical Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Error in AddAssetInternal: {ex.Message}\n\nStack Trace: {ex.StackTrace}");
     }
 }
 
@@ -647,7 +651,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error resetting form: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error resetting form: {ex.Message}");
             }
         }
 
@@ -659,7 +663,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in cancel click: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in cancel click: {ex.Message}");
             }
         }
 
@@ -745,15 +749,14 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             
             Properties.Settings.Default.Save();
             
-            MessageBox.Show($"Successfully synced {successfulSyncs.Count} cached assets to server", 
-                          "Sync Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Diagnostics.Debug.WriteLine($"Successfully synced {successfulSyncs.Count} cached assets to server");
         }
 
         return successfulSyncs.Count == cachedAssetsList.Count; // True if all synced successfully
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Error syncing cached assets: {ex.Message}", "Sync Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Error syncing cached assets: {ex.Message}");
         return false;
     }
 }
@@ -767,13 +770,13 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
                 token = Properties.Settings.Default.Token;
                 if (string.IsNullOrEmpty(token))
                 {
-                    MessageBox.Show("Authentication token is missing. Please login again.", "Authentication Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Authentication token is missing. Please login again.");
                     return false;
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error getting token: {ex.Message}", "Authentication Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error getting token: {ex.Message}");
                 return false;
             }
 
@@ -824,7 +827,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
                         string responseContent = await response.Content.ReadAsStringAsync();
                         if (!response.IsSuccessStatusCode)
                         {
-                            MessageBox.Show($"Server returned error status: {response.StatusCode}\nResponse: {responseContent}", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Server returned error status: {response.StatusCode}\nResponse: {responseContent}");
                             return false;
                         }
                         try
@@ -833,7 +836,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                             if (apiResponse == null)
                             {
-                                MessageBox.Show("Server returned empty or invalid JSON response", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                                System.Diagnostics.Debug.WriteLine("Server returned empty or invalid JSON response");
                                 return false;
                             }
                             //check if the response indicates success message from the server is "Company asset created successfully."
@@ -844,13 +847,13 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
                             else
                             {
                                 string errorMessage = apiResponse.data?.message?.ToString() ?? "Unknown error occurred";
-                                MessageBox.Show($"Failed to add asset: {errorMessage}", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                                System.Diagnostics.Debug.WriteLine($"Failed to add asset: {errorMessage}");
                                 return false;
                             }
                         }
                         catch (JsonException jsonEx)
                         {
-                            MessageBox.Show($"Error parsing server response: {jsonEx.Message}\nResponse: {responseContent}", "Parse Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Error parsing server response: {jsonEx.Message}\nResponse: {responseContent}");
                             return false;
                         }
                     }
@@ -858,17 +861,17 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (HttpRequestException httpEx)
             {
-                MessageBox.Show($"Network error: {httpEx.Message}", "Network Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Network error: {httpEx.Message}");
                 return false;
             }
             catch (TaskCanceledException tcEx)
             {
-                MessageBox.Show($"Request timeout: {tcEx.Message}", "Timeout Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Request timeout: {tcEx.Message}");
                 return false;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Unexpected error sending to server: {ex.Message}\n\nStack Trace: {ex.StackTrace}", "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Unexpected error sending to server: {ex.Message}\n\nStack Trace: {ex.StackTrace}");
                 return false;
             }
         }
@@ -883,7 +886,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in ClientComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in ClientComboBox_SelectionChanged: {ex.Message}");
             }
         }
 
@@ -898,7 +901,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in AssetTypeComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in AssetTypeComboBox_SelectionChanged: {ex.Message}");
             }
         }
 
@@ -913,7 +916,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in StatusComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in StatusComboBox_SelectionChanged: {ex.Message}");
             }
         }
 
@@ -928,7 +931,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in SurfaceComboBox_SelectionChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in SurfaceComboBox_SelectionChanged: {ex.Message}");
             }
         }
 
@@ -943,7 +946,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in EquipmentIdTextBox_TextChanged: {ex.Message}", "Debug", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error in EquipmentIdTextBox_TextChanged: {ex.Message}");
             }
         }
 
@@ -959,7 +962,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("getAllAssetTypes"), "action");
+                        form.Add(new StringContent("getAllAssetTypes"));
 
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                         response.EnsureSuccessStatusCode();
@@ -970,7 +973,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                         if (assetTypeResponse.data == null || !assetTypeResponse.data.Any())
                         {
-                            MessageBox.Show($"No Districts found. Server message: {assetTypeResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine($"No Districts found. Server message: {assetTypeResponse.message}");
                             return;
                         }
 
@@ -985,7 +988,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load Districts: {ex.Message}");
             }
         }
 
@@ -1001,7 +1004,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("getAllClientsbyCompanyID"), "action");
+                        form.Add(new StringContent("getAllClientsbyCompanyID"));
 
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                         response.EnsureSuccessStatusCode();
@@ -1012,7 +1015,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                         if (clientResponse.data == null || !clientResponse.data.Any())
                         {
-                            MessageBox.Show($"No clients found. Server message: {clientResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine($"No clients found. Server message: {clientResponse.message}");
                             return;
                         }
 
@@ -1027,7 +1030,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load Districts: {ex.Message}");
             }
         }
 
@@ -1043,7 +1046,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("getAllSurfaces"), "action");
+                        form.Add(new StringContent("getAllSurfaces"));
 
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                         response.EnsureSuccessStatusCode();
@@ -1054,7 +1057,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
 
                         if (surfaceResponse.data == null || !surfaceResponse.data.Any())
                         {
-                            MessageBox.Show($"No clients found. Server message: {surfaceResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine($"No clients found. Server message: {surfaceResponse.message}");
                             return;
                         }
                         foreach (var iter in surfaceResponse.data)
@@ -1068,7 +1071,7 @@ private void UpdateMainCacheWithNewAsset(AssetViewModel assetViewModel)
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load clients: {ex.Message}");
             }
 
         }

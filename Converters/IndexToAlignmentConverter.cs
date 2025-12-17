@@ -9,7 +9,10 @@ namespace Front_essetrack.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            int index = (int)value;
+            if (value == null)
+                return System.Windows.HorizontalAlignment.Center;
+            if (!int.TryParse(value.ToString(), out int index))
+                return System.Windows.HorizontalAlignment.Center;
             return index == 0 ? System.Windows.HorizontalAlignment.Center : System.Windows.HorizontalAlignment.Left;
         }
 

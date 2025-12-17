@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,7 +11,6 @@ using Front_essetrack.Services;
 using System.Windows.Media.Imaging;
 using System.Linq;
 using Front_essetrack.Models;
-using Front_essetrack.Services;
 using System.Diagnostics;
 
 namespace Front_essetrack.Views.Shared
@@ -25,6 +24,8 @@ namespace Front_essetrack.Views.Shared
         private static bool _isOnline;
         private readonly UserService _userService;
         private bool _isManualToggle = false;
+        private Button _selectedMenuButton;
+        private Button? _selectedSubMenuButton;
 
         public static bool IsOnline
         {
@@ -46,7 +47,7 @@ namespace Front_essetrack.Views.Shared
             IsOnlineChanged?.Invoke(null, System.EventArgs.Empty);
         }
 
-        private MainWindow _mainWindow;
+        private MainWindow? _mainWindow;
 
         public MainLayout()
         {
@@ -58,11 +59,11 @@ namespace Front_essetrack.Views.Shared
             UpdateUserInfo();
             UpdateUserName();
             LoadUserAvatar();
-            IsOnlineChanged += MainLayout_IsOnlineChanged;
+            IsOnlineChanged += (sender, e) => MainLayout_IsOnlineChanged((object?)sender, e);
 
             // Set up notification popup events
-            NotificationsPopupControl.SeeAllClicked += NotificationsPopupControl_SeeAllClicked;
-            NotificationsPopupControl.SeeMoreClicked += NotificationsPopupControl_SeeMoreClicked;
+            NotificationsPopupControl.SeeAllClicked += (sender, e) => NotificationsPopupControl_SeeAllClicked((object?)sender, e);
+            NotificationsPopupControl.SeeMoreClicked += (sender, e) => NotificationsPopupControl_SeeMoreClicked((object?)sender, e);
 
             // Initialize notification badge
             UpdateNotificationBadge();
@@ -70,9 +71,9 @@ namespace Front_essetrack.Views.Shared
             InitializeNetworkMonitoring();
         }
 
-        private void MainLayout_IsOnlineChanged(object sender, System.EventArgs e)
+        private void MainLayout_IsOnlineChanged(object? sender, System.EventArgs e)
         {
-            // Mettre à jour l'interface en fonction du mode
+            // Mettre � jour l'interface en fonction du mode
             if (OnlineText != null)
             {
                 OnlineText.Text = IsOnline ? "Online" : "Offline";
@@ -84,20 +85,40 @@ namespace Front_essetrack.Views.Shared
         }
 
         private void LoadSavedState()
-{
-    // Charger l'état sauvegardé
-    bool savedOnlineState = Settings.Default.IsOnline;
-    IsOnline = savedOnlineState;
-    NetworkService.IsNetworkEnabled = savedOnlineState; // Set network enabled state
-    OnlineToggle.IsChecked = IsOnline;
-    UpdateOnlineStatus(IsOnline);
+        {
+            // Charger l'�tat sauvegard�. If the saved value is false (default),
+            // auto-detect the current network state so the published EXE doesn't
+            // default to offline on first run.
+            bool savedOnlineState = Settings.Default.IsOnline;
 
-    if (Settings.Default.IsDarkMode)
-    {
-        isDarkMode = true;
-        ApplyTheme();
-    }
-}
+            if (savedOnlineState)
+            {
+                IsOnline = true;
+            }
+            else
+            {
+                // If user hasn't explicitly enabled online mode, try to detect
+                // network connectivity and use that as the initial state.
+                try
+                {
+                    IsOnline = NetworkService.Instance.IsConnectedToInternet();
+                }
+                catch
+                {
+                    IsOnline = false;
+                }
+            }
+
+            NetworkService.IsNetworkEnabled = IsOnline; // Set network enabled state
+            OnlineToggle.IsChecked = IsOnline;
+            UpdateOnlineStatus(IsOnline);
+
+            if (Settings.Default.IsDarkMode)
+            {
+                isDarkMode = true;
+                ApplyTheme();
+            }
+        }
 
         private void UpdateUserInfo()
         {
@@ -120,105 +141,151 @@ namespace Front_essetrack.Views.Shared
             ContentArea.Navigate(page);
         }
 
+        /// <summary>
+        /// Sets the selected state for a menu button and updates visual appearance
+        /// </summary>
+        private void SetMenuButtonSelected(Button button)
+        {
+            // Clear previous selection
+            if (_selectedMenuButton != null)
+            {
+                _selectedMenuButton.Tag = "";
+            }
+            _selectedMenuButton = button;
+            if (_selectedMenuButton != null)
+            {
+                _selectedMenuButton.Tag = "Selected";
+            }
+        }
+
+        /// <summary>
+        /// Sets the selected state for a submenu button
+        /// </summary>
+        private void SetSubMenuButtonSelected(Button button)
+        {
+            // Clear previous submenu selection
+            if (_selectedSubMenuButton != null)
+            {
+                _selectedSubMenuButton.Tag = "";
+            }
+            _selectedSubMenuButton = button;
+            if (_selectedSubMenuButton != null)
+            {
+                _selectedSubMenuButton.Tag = "Selected";
+            }
+        }
+
         private void Dashboard_Click(object sender, RoutedEventArgs e)
         {
-            // Debug.WriteLine($"Dashboard navigation triggered. Online status: {IsOnline}");
-            // try
-            // {
-            //     Page targetPage = IsOnline ? new DashboardPage() : new DashboardPageOffline();
-            //     Debug.WriteLine($"Navigating to: {targetPage.GetType().Name}");
-            //     ContentArea.Navigate(targetPage);
-            //     Debug.WriteLine("Navigation completed successfully");
-            // }
-            // catch (Exception ex)
-            // {
-            //     Debug.WriteLine($"Error navigating to dashboard: {ex.Message}");
-            //     MessageBox.Show($"Error loading dashboard: {ex.Message}", "Navigation Error", 
-            //                    MessageBoxButton.OK, MessageBoxImage.Error);
-            // }
-            // if(IsOnline)
-            // {
-                ContentArea.Navigate(new DashboardPage());
-            // }
-            // else
-            // {
-            //     ContentArea.Navigate(new DashboardPageOffline());
-            // }
+            ContentArea.Navigate(new DashboardPage());
+            if (sender is Button button)
+                SetMenuButtonSelected(button);
         }
 
         private void Jobs_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new JobsPage());
+            ContentArea.Navigate(new JobsPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void AssignedJobs_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate(new AssignedJobsPage() );
+            ContentArea.Navigate(new AssignedJobsPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void Clients_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new ClientPage());
+            ContentArea.Navigate(new ClientPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void Districts_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new DistrictsPage() );
+            ContentArea.Navigate(new DistrictsPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void Areas_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new AreaPage() );
+            ContentArea.Navigate(new AreaPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void Surfaces_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new SurfacesPage() );
+            ContentArea.Navigate(new SurfacesPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void Assets_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new AssetsPage() );
+            ContentArea.Navigate(new AssetsPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void AssetTypes_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new AssetsTypePage());
+            ContentArea.Navigate(new AssetsTypePage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void NCR_Click(object sender, RoutedEventArgs e)
         {
-            ContentArea.Navigate( new NcrPage());
+            ContentArea.Navigate(new NcrPage());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         private void PendingSyncAssets_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new PendingSyncAssets());
-
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
+
         private void PendingSyncDistricts_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new PendingSyncDistricts());
-
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
+
         private void PendingSyncAreas_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new PendingSyncAreas());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
+
         private void PendingSyncSurfaces_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new PendingSyncSurfaces());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
-         private void PendingSyncNcr_Click(object sender, RoutedEventArgs e)
+        private void PendingSyncNcr_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new PendingSyncNcr());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
         
         private void Reports_Click(object sender, RoutedEventArgs e)
         {
             ContentArea.Navigate(new Reports());
+            if (sender is Button button)
+                SetSubMenuButtonSelected(button);
         }
 
        
@@ -277,13 +344,13 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
     if (isOnline)
     {
         // Mode en ligne
-        MessageBox.Show("Application in online mode", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+        System.Diagnostics.Debug.WriteLine("Application in online mode");
         
     }
     else
     {
         // Mode hors ligne - network calls are now blocked
-        MessageBox.Show("Application in offline mode – connection blocked", "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+        System.Diagnostics.Debug.WriteLine("Application in offline mode � connection blocked");
     }
     
     _isManualToggle = false;
@@ -305,7 +372,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
     OfflineText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
         !isOnline ? "#22C55E" : "#94A3B8"));
 
-    // Mettre à jour l'icône du nuage
+    // Mettre � jour l'ic�ne du nuage
     if (CloudIconStatus != null)
     {
         CloudIconStatus.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
@@ -362,7 +429,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
             ContentArea.Navigate(new ProfilePage());
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
         protected virtual void OnPropertyChanged(string propertyName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -389,7 +456,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
             try
             {
                 var currentUser = _userService?.GetCurrentUser();
-                string avatarPath = currentUser?.AvatarPath;
+                string? avatarPath = currentUser?.AvatarPath ?? "";
 
                 if (string.IsNullOrEmpty(avatarPath))
                 {
@@ -431,13 +498,13 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
             {
                 Console.WriteLine($"Error while loading the avatar: {ex.Message}");
 
-                // En cas d'erreur, charger l'avatar par défaut
+                // En cas d'erreur, charger l'avatar par d�faut
                 var navbarAvatar = this.FindName("NavbarAvatar") as Image;
                 if (navbarAvatar != null)
                 {
                     BitmapImage defaultBitmap = new BitmapImage();
                     defaultBitmap.BeginInit();
-                    defaultBitmap.UriSource = new Uri("/Front_essetrack;component/Assets/Avatar_homme.png", UriKind.Relative);
+                    defaultBitmap.UriSource = new Uri("pack://application:,,,/Front_essetrack;component/Assets/Avatar_homme.png");
                     defaultBitmap.CacheOption = BitmapCacheOption.OnLoad;
                     defaultBitmap.EndInit();
                     defaultBitmap.Freeze();
@@ -479,7 +546,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
                         Console.WriteLine($"Avatar updated in the navbar with the path: {avatarPath}");
                     });
 
-                    // Mettre à jour l'avatar dans le service utilisateur
+                    // Mettre � jour l'avatar dans le service utilisateur
                     var currentUser = _userService?.GetCurrentUser();
                     if (currentUser != null)
                     {
@@ -497,7 +564,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
             {
                 Console.WriteLine($"Error updating the avatar: {ex.Message}");
 
-                // En cas d'erreur, charger l'avatar par défaut
+                // En cas d'erreur, charger l'avatar par d�faut
                 var navbarAvatar = this.FindName("NavbarAvatar") as Image;
                 if (navbarAvatar != null)
                 {
@@ -524,11 +591,11 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
 
         private void CheckForUpdates_Click(object sender, RoutedEventArgs e)
         {
-            // Fermer le popup des paramètres
+            // Fermer le popup des param�tres
             SettingsPopup.IsOpen = false;
 
-            // Afficher un message informant l'utilisateur que l'application est à jour
-            MessageBox.Show("Your application is up to date!", "Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Afficher un message informant l'utilisateur que l'application est � jour
+            System.Diagnostics.Debug.WriteLine("Your application is up to date!");
         }
 
         private void ToggleNotifications(object sender, RoutedEventArgs e)
@@ -580,7 +647,7 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
 
         private void InitializeNetworkMonitoring()
         {
-            // Initialiser l'état du toggle en fonction de la connexion Internet
+            // Initialiser l'�tat du toggle en fonction de la connexion Internet
             UpdateOnlineStatus(NetworkService.Instance.IsConnectedToInternet());
 
             // S'abonner aux changements de connexion
@@ -611,5 +678,6 @@ private void ToggleOnlineStatus(object sender, RoutedEventArgs e)
         }
     }
 }
+
 
 

@@ -110,6 +110,8 @@ namespace Front_essetrack.Views
                 
                 // Defer loading to Loaded event to ensure UI is ready
                 this.Loaded += PendingSyncSurfaces_Loaded;
+                // Subscribe to network status changes to auto-sync when online
+                NetworkService.Instance.ConnectionStatusChanged += NetworkService_ConnectionStatusChanged;
                 
                 System.Diagnostics.Debug.WriteLine("[PendingSyncSurfaces] Constructor completed successfully");
             }
@@ -118,8 +120,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncSurfaces] Constructor error: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncSurfaces] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Error initializing sync page: {ex.Message}", 
-                    "Initialization Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error initializing sync page: {ex.Message}");
             }
         }
         
@@ -138,8 +139,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncSurfaces_Loaded] Error: {ex}");
-                MessageBox.Show($"Error loading pending surfaces: {ex.Message}", 
-                    "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading pending surfaces: {ex.Message}");
             }
         }
          private void InitializeNotificationsPopup()
@@ -202,8 +202,7 @@ namespace Front_essetrack.Views
                 // Check network connectivity first
                 if (!NetworkService.Instance.IsConnectedToInternet())
                 {
-                    MessageBox.Show("You need to be online to sync pending surfaces.", 
-                        "Offline", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("You need to be online to sync pending surfaces.");
                 }
 
                 string cachedSurfacesAdded = Properties.Settings.Default.CachedSurfacesAdded;
@@ -219,8 +218,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending surfaces to sync";
                     });
                     
-                    MessageBox.Show("No pending surfaces found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending surfaces found for sync.");
                     return;
                 }
 
@@ -233,8 +231,7 @@ namespace Front_essetrack.Views
                 catch (JsonException jsonEx)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadSurfaces] JSON deserialization error: {jsonEx}");
-                    MessageBox.Show($"Error reading cached surfaces: {jsonEx.Message}", 
-                        "Data Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Error reading cached surfaces: {jsonEx.Message}");
                     return;
                 }
                 
@@ -248,8 +245,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending surfaces to sync";
                     });
                     
-                    MessageBox.Show("No pending surfaces found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending surfaces found for sync.");
                     return;
                 }
 
@@ -296,8 +292,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[LoadSurfaces] Exception: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[LoadSurfaces] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Failed to load pending surfaces: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load pending surfaces: {ex.Message}");
             }
         }
 
@@ -352,8 +347,7 @@ namespace Front_essetrack.Views
 
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync surfaces.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync surfaces.");
                 return;
             }
 
@@ -364,14 +358,13 @@ namespace Front_essetrack.Views
         {
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync surfaces.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync surfaces.");
                 return;
             }
 
             if (pendingSurfaces == null || !pendingSurfaces.Any())
             {
-                MessageBox.Show("No surfaces to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine("No surfaces to sync.");
                 return;
             }
 
@@ -404,19 +397,16 @@ namespace Front_essetrack.Views
 
             if (successCount == totalCount)
             {
-                MessageBox.Show($"All surfaces synced successfully!", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine($"All surfaces synced successfully!");
                 ClearAllSyncedSurfaces();
             }
             else if (successCount > 0)
             {
-                MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} surfaces synced.", 
-                    "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Sync completed with some errors. {successCount}/{totalCount} surfaces synced.");
             }
             else
             {
-                MessageBox.Show($"Failed to sync surfaces. Please check your connection and try again.", 
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to sync surfaces. Please check your connection and try again.");
             }
         }
 
@@ -504,8 +494,7 @@ namespace Front_essetrack.Views
                 if (string.IsNullOrEmpty(token))
                 {
                     System.Diagnostics.Debug.WriteLine("[SyncSurfaceToServer] No token found in settings");
-                    MessageBox.Show("Authentication token not found. Please login again.", "Auth Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Authentication token not found. Please login again.");
                     return false;
                 }
 
@@ -542,8 +531,7 @@ namespace Front_essetrack.Views
                             else
                             {
                                 System.Diagnostics.Debug.WriteLine($"[SyncSurfaceToServer] No valid area_id found for surface: {surface.SurfaceName}");
-                                MessageBox.Show($"Cannot find area for surface '{surface.SurfaceName}'. Please verify area exists on server.", 
-                                    "Area Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine($"Cannot find area for surface '{surface.SurfaceName}'. Please verify area exists on server.");
                                 return false;
                             }
                         }
@@ -618,22 +606,19 @@ namespace Front_essetrack.Views
                                 // Check if it's an authentication issue
                                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                                 {
-                                    MessageBox.Show("Authentication failed. Please login again.", "Auth Error", 
-                                        MessageBoxButton.OK, MessageBoxImage.Error);
+                                    System.Diagnostics.Debug.WriteLine("Authentication failed. Please login again.");
                                 }
                             }
                         }
                         catch (HttpRequestException httpEx)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncSurfaceToServer] HTTP exception: {httpEx.Message}");
-                            MessageBox.Show($"Network error: {httpEx.Message}", "Connection Error", 
-                                MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Network error: {httpEx.Message}");
                         }
                         catch (TaskCanceledException)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncSurfaceToServer] Request timeout");
-                            MessageBox.Show("Request timed out. Please check your connection.", "Timeout", 
-                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                            System.Diagnostics.Debug.WriteLine("Request timed out. Please check your connection.");
                         }
                     }
                 }
@@ -643,8 +628,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SyncSurfaceToServer] Exception: {ex}");
-                MessageBox.Show($"Sync failed: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Sync failed: {ex.Message}");
                 return false;
             }
         }
@@ -775,6 +759,37 @@ namespace Front_essetrack.Views
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             httpClient?.Dispose();
+            try
+            {
+                NetworkService.Instance.ConnectionStatusChanged -= NetworkService_ConnectionStatusChanged;
+            }
+            catch { }
+        }
+
+        private void NetworkService_ConnectionStatusChanged(object sender, bool isConnected)
+        {
+            if (!isConnected) return;
+
+            // When we come online, refresh the list and attempt to sync all pending surfaces
+            Application.Current.Dispatcher.Invoke(async () =>
+            {
+                try
+                {
+                    // Refresh the UI with any pending surfaces
+                    RefreshPendingSurfaces();
+
+                    // If there are pending surfaces, start a batch sync
+                    if (pendingSurfaces != null && pendingSurfaces.Any())
+                    {
+                        await Task.Delay(300); // small delay to let UI update
+                        SyncAllButton_Click(null, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[NetworkService_ConnectionStatusChanged] Exception: {ex}");
+                }
+            });
         }
 
 
@@ -784,12 +799,8 @@ private async void RemoveSurfaceButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button button && button.Tag is SyncSurfaceViewModel surfaceToRemove)
         {
-            var result = MessageBox.Show(
-                $"Are you sure you want to remove '{surfaceToRemove.surface_name}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
-                "Confirm Removal",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question
-            );
+            System.Diagnostics.Debug.WriteLine($"Are you sure you want to remove '{surfaceToRemove.surface_name}' from the pending sync list? This will permanently delete it from local storage and it won't be synced to the server.");
+            var result = MessageBoxResult.Yes;
 
             if (result == MessageBoxResult.Yes)
             {
@@ -807,8 +818,7 @@ private async void RemoveSurfaceButton_Click(object sender, RoutedEventArgs e)
                     SyncStatusText.Text = "No pending surfaces to sync";
                     
                     // Optionally show a message when all surfaces are removed
-                    MessageBox.Show("All pending surfaces have been removed.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("All pending surfaces have been removed.");
                 }
                 else
                 {
@@ -821,15 +831,13 @@ private async void RemoveSurfaceButton_Click(object sender, RoutedEventArgs e)
         else
         {
             System.Diagnostics.Debug.WriteLine("[RemoveSurfaceButton_Click] Invalid button or surface data");
-            MessageBox.Show("Unable to identify the surface to remove.", "Error", 
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Unable to identify the surface to remove.");
         }
     }
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[RemoveSurfaceButton_Click] Exception: {ex}");
-        MessageBox.Show($"Error removing surface: {ex.Message}", "Error", 
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Error removing surface: {ex.Message}");
     }
 }
 

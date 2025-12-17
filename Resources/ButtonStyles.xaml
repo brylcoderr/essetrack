@@ -21,12 +21,13 @@
         </Setter>
     </Style>
 
-    <!-- Style pour les boutons -->
+    <!-- Style pour les boutons (GHOST/OUTLINE STYLE) -->
     <Style x:Key="ButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="Foreground" Value="{DynamicResource Primary}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -42,10 +43,10 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F8FAFC"/>
+                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
+                <Setter Property="Background" Value="{DynamicResource PressedBackground}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -55,8 +56,9 @@
         <Setter Property="Height" Value="40"/>
         <Setter Property="Width" Value="180"/>
         <Setter Property="HorizontalAlignment" Value="Right"/>
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -73,10 +75,10 @@
         </Setter>
     </Style>
 
-    <!-- Style pour le bouton Create a Job -->
+    <!-- Style pour le bouton Create a Job (PRIMARY FOREST BUTTON) -->
     <Style x:Key="CreateJobButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#0EA5E9"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource Primary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InverseForeground}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Height" Value="40"/>
@@ -88,16 +90,27 @@
                     <Border Background="{TemplateBinding Background}"
                             CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#1411271E" 
+                                            BlurRadius="8" 
+                                            ShadowDepth="2" 
+                                            Direction="270" 
+                                            Opacity="1"/>
+                        </Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center"
                                         VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#0284C7"/>
+                            <Setter Property="Background" Value="{DynamicResource PrimaryHover}"/>
                             <Setter Property="Cursor" Value="Hand"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter Property="Background" Value="#0369A1"/>
+                            <Setter Property="Background" Value="{DynamicResource PrimaryActive}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Background" Value="{DynamicResource PrimaryDisabledBg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryDisabledText}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -151,6 +164,7 @@
         <Setter Property="Width" Value="32"/>
         <Setter Property="Height" Value="32"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -164,7 +178,7 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
+                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -173,7 +187,7 @@
     <Style x:Key="PaginationButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Foreground" Value="#64748B"/>
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -190,22 +204,22 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
-                <Setter Property="Foreground" Value="#0F172A"/>
+                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
             </Trigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter Property="Background" Value="#0EA5E9"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Background" Value="{DynamicResource Primary}"/>
+                <Setter Property="Foreground" Value="{DynamicResource InverseForeground}"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <!-- Style pour les boutons de pagination avec numéros -->
     <Style x:Key="NumberPaginationButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
-        <Setter Property="Foreground" Value="#64748B"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Template">
@@ -223,13 +237,13 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
-                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             </Trigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter Property="Background" Value="#0EA5E9"/>
-                <Setter Property="BorderBrush" Value="#0EA5E9"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Background" Value="{DynamicResource Primary}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Primary}"/>
+                <Setter Property="Foreground" Value="{DynamicResource InverseForeground}"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -240,8 +254,8 @@
         <Setter Property="Height" Value="32"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
-        <Setter Property="Foreground" Value="#64748B"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -257,7 +271,7 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
+                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -282,24 +296,24 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Border x:Name="border" 
                             BorderThickness="2"
-                            BorderBrush="#E2E8F0"
-                            Background="White"
+                            BorderBrush="{DynamicResource Border}"
+                            Background="{DynamicResource InputBackground}"
                             Width="20" Height="20"
                             CornerRadius="6">
                         <Path x:Name="checkMark"
                               Data="M4 10L8 14L16 6"
-                              Stroke="White"
+                              Stroke="{DynamicResource InverseForeground}"
                               StrokeThickness="2"
                               Visibility="Collapsed"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="#0EA5E9"/>
-                            <Setter TargetName="border" Property="BorderBrush" Value="#0EA5E9"/>
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource Primary}"/>
+                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Primary}"/>
                             <Setter TargetName="checkMark" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="BorderBrush" Value="#0EA5E9"/>
+                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Primary}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -307,9 +321,10 @@
         </Setter>
     </Style>
 
+    <!-- BRASS SECONDARY BUTTON (Gold accent) -->
     <Style x:Key="BrownGoldButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#B6862C"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource Secondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InverseForeground}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="20,6"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -326,7 +341,11 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="8">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.15"/>
+                            <DropShadowEffect Color="#1411271E" 
+                                            BlurRadius="8" 
+                                            ShadowDepth="2" 
+                                            Direction="270" 
+                                            Opacity="1"/>
                         </Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -335,10 +354,14 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#A0741F"/>
+                <Setter Property="Background" Value="{DynamicResource SecondaryHover}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="#8C651B"/>
+                <Setter Property="Background" Value="{DynamicResource SecondaryActive}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource SecondaryDisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryDisabledText}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

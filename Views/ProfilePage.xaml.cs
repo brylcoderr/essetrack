@@ -161,7 +161,7 @@ namespace Front_essetrack.Views
                         }
                         else
                         {
-                            MessageBox.Show("Image Signature Not Found for this user.");
+                            System.Diagnostics.Debug.WriteLine("Image Signature Not Found for this user.");
                             SignatureStatusLabel.Text = "Signature not found for this user.";
                             SignatureImage.Source = null;
                         }
@@ -214,13 +214,13 @@ namespace Front_essetrack.Views
 
         private void OnSelectMaleAvatar(object sender, RoutedEventArgs e)
         {
-            ProfileAvatar.Source = new BitmapImage(new Uri("/Front_essetrack;component/Assets/Avatar_homme.png", UriKind.Relative));
+            ProfileAvatar.Source = new BitmapImage(new Uri("pack://application:,,,/Front_essetrack;component/Assets/Avatar_homme.png"));
             AvatarPopup.IsOpen = false;
         }
 
         private void OnSelectFemaleAvatar(object sender, RoutedEventArgs e)
         {
-            ProfileAvatar.Source = new BitmapImage(new Uri("/Front_essetrack;component/Assets/Avatar_femme.png", UriKind.Relative));
+            ProfileAvatar.Source = new BitmapImage(new Uri("pack://application:,,,/Front_essetrack;component/Assets/Avatar_femme.png"));
             AvatarPopup.IsOpen = false;
         }
 

@@ -1,0 +1,81 @@
+# Core brand colors
+
+* *Forest (brand green)*
+
+  * Logo anchor (rarely in UI): *#11271E*
+  * UI base / dark accents: *#2F4D41*
+  * Primary button / chips: *#4C7D69*
+  * Hover (light bump): *#6FA791*
+  * Soft background tint: *#E7F0ED*
+  * Subtle outline/badge fill: *#9FC4B6*
+
+* *Brass (brand gold)*
+
+  * Logo anchor (rarely in UI): *#AF812E*
+  * UI base / accents: *#C59744*
+  * Hover (light bump): *#D1AC69*
+  * Soft background tint: *#F3EADA*
+  * Subtle outline/badge fill: *#E2CBA2*
+
+* *Olive bridge (from the logo gradient)*
+
+  * Accent text/border (use sparingly): *#6B5E36*
+  * Softened olive for borders: *#B5AA89*
+
+# Neutrals (warm, for light UI)
+
+* App background (near-white): *#F7F6F1*
+* Default surface / window: *#F3F2EF*
+* Cards / panels: *#EDEBE4*
+* Subtle dividers: *#E7E5DE*
+* Borders (soft): *#E0DDD3*
+* Borders (stronger): *#D0CDBC*
+* Muted neutral text: *#8C928C*
+
+# Text colors
+
+* Primary text (on light): *#2F3A35*
+* Secondary text: *#646D67*
+* Disabled text: *#A9B0AC*
+* Inverse text (on Forest/Brass buttons): *#FFFFFF*
+
+# Buttons & states (light hover feel)
+
+* *Primary (Forest)*
+
+  * Default: *#4C7D69*
+  * Hover: *#6FA791*
+  * Active (slightly deeper, still subtle): *#2F4D41*
+  * Disabled bg / text: *#E7F0ED* / *#A9B0AC*
+
+* *Secondary (Brass)*
+
+  * Default: *#D1AC69*
+  * Hover: *#E2CBA2*
+  * Active: *#C59744*
+  * Disabled bg / text: *#F3EADA* / *#A9B0AC*
+
+* *Ghost / Outline*
+
+  * Text: *#2F4D41*
+  * Border: *#D0CDBC*
+  * Hover bg: *#F3F2EF*
+
+# Focus, shadows, overlays
+
+* Focus ring (brand): *#C59744* @ 40% → rgba(197,151,68,0.40)
+* Soft shadow: rgba(17,39,30,0.08)
+* Medium shadow: rgba(17,39,30,0.14)
+* Modal scrim: rgba(17,39,30,0.32)
+
+# Gradients
+
+* *Brand sweep (subtle header/hero)*
+
+  * linear-gradient(135deg, #4C7D69 0%, #D1AC69 100%)
+* *Ultra-soft window chrome*
+
+  * linear-gradient(180deg, #F7F6F1 0%, #EFEDE6 60%, #E7E1D4 100%)
+* *Logo-inspired accent sweep (for small bars/indicators)*
+
+  * linear-gradient(135deg, #2F4D41 0%, #6B5E36 45%, #C59744 100%)

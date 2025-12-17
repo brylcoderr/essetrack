@@ -154,6 +154,8 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 
                 // Defer loading to Loaded event to ensure UI is ready
                 this.Loaded += PendingSyncDistricts_Loaded;
+                // Subscribe to network status changes to auto-sync when online
+                NetworkService.Instance.ConnectionStatusChanged += NetworkService_ConnectionStatusChanged;
                 
                 System.Diagnostics.Debug.WriteLine("[PendingSyncDistricts] Constructor completed successfully");
             }
@@ -162,8 +164,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncDistricts] Constructor error: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncDistricts] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Error initializing sync page: {ex.Message}", 
-                    "Initialization Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error initializing sync page: {ex.Message}");
             }
         }
         
@@ -182,8 +183,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[PendingSyncDistricts_Loaded] Error: {ex}");
-        MessageBox.Show($"Error loading pending districts: {ex.Message}", 
-            "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Error loading pending districts: {ex.Message}");
     }
 }
 
@@ -203,8 +203,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 // Check network connectivity first
                 if (!NetworkService.Instance.IsConnectedToInternet())
                 {
-                    MessageBox.Show("You need to be online to sync pending districts.", 
-                        "Offline", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("You need to be online to sync pending districts.");
                 }
 
                 string cachedDistrictsAdded = Properties.Settings.Default.CachedDistrictsAdded;
@@ -220,8 +219,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                         SyncStatusText.Text = "No pending districts to sync";
                     });
                     
-                    MessageBox.Show("No pending districts found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending districts found for sync.");
                     return;
                 }
 
@@ -234,8 +232,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 catch (JsonException jsonEx)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadDistricts] JSON deserialization error: {jsonEx}");
-                    MessageBox.Show($"Error reading cached districts: {jsonEx.Message}", 
-                        "Data Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Error reading cached districts: {jsonEx.Message}");
                     return;
                 }
                 
@@ -249,8 +246,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                         SyncStatusText.Text = "No pending districts to sync";
                     });
                     
-                    MessageBox.Show("No pending districts found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending districts found for sync.");
                     return;
                 }
 
@@ -296,8 +292,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 System.Diagnostics.Debug.WriteLine($"[LoadDistricts] Exception: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[LoadDistricts] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Failed to load pending districts: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load pending districts: {ex.Message}");
             }
         }
 
@@ -352,8 +347,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
 
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync districts.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync districts.");
                 return;
             }
 
@@ -364,14 +358,13 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
 {
     if (!NetworkService.Instance.IsConnectedToInternet())
     {
-        MessageBox.Show("No internet connection. Please connect to sync districts.", 
-            "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+        System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync districts.");
         return;
     }
 
     if (pendingDistricts == null || !pendingDistricts.Any())
     {
-        MessageBox.Show("No districts to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+        System.Diagnostics.Debug.WriteLine("No districts to sync.");
         return;
     }
 
@@ -404,19 +397,16 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
 
     if (successCount == totalCount)
     {
-        MessageBox.Show($"All districts synced successfully!", "Success", 
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        System.Diagnostics.Debug.WriteLine($"All districts synced successfully!");
         ClearAllSyncedDistricts();
     }
     else if (successCount > 0)
     {
-        MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} districts synced.", 
-            "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+        System.Diagnostics.Debug.WriteLine($"Sync completed with some errors. {successCount}/{totalCount} districts synced.");
     }
     else
     {
-        MessageBox.Show($"Failed to sync districts. Please check your connection and try again.", 
-            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to sync districts. Please check your connection and try again.");
     }
 }
 
@@ -501,8 +491,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 if (string.IsNullOrEmpty(token))
                 {
                     System.Diagnostics.Debug.WriteLine("[SyncDistrictToServer] No token found in settings");
-                    MessageBox.Show("Authentication token not found. Please login again.", "Auth Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Authentication token not found. Please login again.");
                     return false;
                 }
 
@@ -539,8 +528,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                             else
                             {
                                 System.Diagnostics.Debug.WriteLine($"[SyncDistrictToServer] No valid client_id found for district: {district.DistrictName}");
-                                MessageBox.Show($"Cannot find client for district '{district.DistrictName}'. Please verify client exists on server.", 
-                                    "Client Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine($"Cannot find client for district '{district.DistrictName}'. Please verify client exists on server.");
                                 return false;
                             }
                         }
@@ -615,22 +603,19 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                                 // Check if it's an authentication issue
                                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                                 {
-                                    MessageBox.Show("Authentication failed. Please login again.", "Auth Error", 
-                                        MessageBoxButton.OK, MessageBoxImage.Error);
+                                    System.Diagnostics.Debug.WriteLine("Authentication failed. Please login again.");
                                 }
                             }
                         }
                         catch (HttpRequestException httpEx)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncDistrictToServer] HTTP exception: {httpEx.Message}");
-                            MessageBox.Show($"Network error: {httpEx.Message}", "Connection Error", 
-                                MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Network error: {httpEx.Message}");
                         }
                         catch (TaskCanceledException)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncDistrictToServer] Request timeout");
-                            MessageBox.Show("Request timed out. Please check your connection.", "Timeout", 
-                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                            System.Diagnostics.Debug.WriteLine("Request timed out. Please check your connection.");
                         }
                     }
                 }
@@ -640,8 +625,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SyncDistrictToServer] Exception: {ex}");
-                MessageBox.Show($"Sync failed: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Sync failed: {ex.Message}");
                 return false;
             }
         }
@@ -768,14 +752,10 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
     {
         if (sender is Button button && button.Tag is SyncDistrictViewModel districtToRemove)
         {
-            var result = MessageBox.Show(
-                $"Are you sure you want to remove '{districtToRemove.district_name}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
-                "Confirm Removal",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question
-            );
-
-            if (result == MessageBoxResult.Yes)
+            System.Diagnostics.Debug.WriteLine($"Attempting to remove '{districtToRemove.district_name}' from the pending sync list.");
+            
+            // Proceed directly without confirmation dialog (previously: Are you sure you want to remove...)
+            if (true)
             {
                 System.Diagnostics.Debug.WriteLine($"[RemoveDistrictButton_Click] Removing district: {districtToRemove.district_name}");
                 
@@ -798,8 +778,7 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
                 if (pendingDistricts.Count == 0)
                 {
                     SyncStatusText.Text = "No pending districts to sync";
-                    MessageBox.Show("All pending districts have been removed.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("All pending districts have been removed.");
                 }
                 else
                 {
@@ -812,15 +791,13 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
         else
         {
             System.Diagnostics.Debug.WriteLine("[RemoveDistrictButton_Click] Invalid button or district data");
-            MessageBox.Show("Unable to identify the district to remove.", "Error", 
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Unable to identify the district to remove.");
         }
     }
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[RemoveDistrictButton_Click] Exception: {ex}");
-        MessageBox.Show($"Error removing district: {ex.Message}", "Error", 
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Error removing district: {ex.Message}");
     }
 }
 
@@ -834,6 +811,33 @@ private static T FindVisualChild<T>(DependencyObject parent) where T : Dependenc
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             httpClient?.Dispose();
+            try
+            {
+                NetworkService.Instance.ConnectionStatusChanged -= NetworkService_ConnectionStatusChanged;
+            }
+            catch { }
+        }
+
+        private void NetworkService_ConnectionStatusChanged(object sender, bool isConnected)
+        {
+            if (!isConnected) return;
+
+            Application.Current.Dispatcher.Invoke(async () =>
+            {
+                try
+                {
+                    RefreshPendingDistricts();
+                    if (pendingDistricts != null && pendingDistricts.Any())
+                    {
+                        await Task.Delay(300);
+                        SyncAllButton_Click(null, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[NetworkService_ConnectionStatusChanged] Exception: {ex}");
+                }
+            });
         }
     }
 }

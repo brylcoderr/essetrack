@@ -1199,8 +1199,7 @@ namespace Front_essetrack.Views
                         {
                             // Appeler la méthode pour ajouter le dessin à la page d'inspection
                             inspectionPage.AddDrawingFromPath(filePath);
-                            MessageBox.Show("Dessin sauvegardé avec succès!", "Succès", 
-                                MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine("Dessin sauvegardé avec succès!");
                         }
                         
                         NavigationService.GoBack();
@@ -1208,14 +1207,12 @@ namespace Front_essetrack.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Erreur lors de la création de l'image: {ex.Message}", 
-                        "Erreur", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Erreur lors de la création de l'image: {ex.Message}");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erreur lors de la sauvegarde: {ex.Message}", 
-                    "Erreur", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Erreur lors de la sauvegarde: {ex.Message}");
             }
         }
     }

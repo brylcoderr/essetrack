@@ -91,7 +91,7 @@ namespace Front_essetrack.Views
                 JobOwnerComboBox.SelectedItem == null ||
                 JobDescriptionTextBox.Text == "Description")
             {
-                MessageBox.Show("Please fill in all required fields.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please fill in all required fields.");
                 return;
             }
 
@@ -102,7 +102,7 @@ namespace Front_essetrack.Views
                     Title = JobTitleTextBox.Text,
                     Job = JobTitleTextBox.Text,
                     Status = "In Progress",
-                    Owner = JobOwnerComboBox.SelectedItem.ToString(),
+                    Owner = JobOwnerComboBox.SelectedItem?.ToString() ?? "Unknown",
                     Assets = 0,
                     IsSelected = false,
                     Company = "K2 Inspections Inc.",
@@ -116,7 +116,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error creating job: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error creating job: {ex.Message}");
             }
         }
 

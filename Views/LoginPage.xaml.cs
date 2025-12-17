@@ -84,7 +84,7 @@ namespace Front_essetrack.Views
 
             if (string.IsNullOrWhiteSpace(email_input) || string.IsNullOrWhiteSpace(password_input))
             {
-                MessageBox.Show("Email and password are required.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Email and password are required.");
                 return;
             }
 
@@ -114,6 +114,16 @@ namespace Front_essetrack.Views
                             {
                                 // Save login info
                                 Properties.Settings.Default.Token = loginResponse.token;
+                                try
+                                {
+                                    string sample = loginResponse.token != null && loginResponse.token.Length > 8
+                                        ? loginResponse.token.Substring(0, 8) + "..."
+                                        : loginResponse.token ?? "null";
+                                    System.Diagnostics.Trace.WriteLine($"[Login] Saved token present: {(!string.IsNullOrEmpty(loginResponse.token))}, length={loginResponse.token?.Length ?? 0}, sample={sample}");
+                                    string logPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "app_debug.log");
+                                    System.IO.File.AppendAllText(logPath, $"[Login] Saved token present: {(!string.IsNullOrEmpty(loginResponse.token))}, length={loginResponse.token?.Length ?? 0}, sample={sample}" + System.Environment.NewLine);
+                                }
+                                catch { }
                                 Properties.Settings.Default.FirstName = loginResponse.data.name;
                                 Properties.Settings.Default.LastName = loginResponse.data.last_name;
                                 Properties.Settings.Default.Email = loginResponse.data.email;
@@ -137,18 +147,18 @@ namespace Front_essetrack.Views
                             }
                             else
                             {
-                                MessageBox.Show(loginResponse?.message ?? "Login failed. Please try again.", "Login Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                                System.Diagnostics.Debug.WriteLine(loginResponse?.message ?? "Login failed. Please try again.");
                             }
                         }
                         else
                         {
-                            MessageBox.Show($"Login failed: {response.ReasonPhrase}", "Login Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Login failed: {response.ReasonPhrase}");
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"An error occurred: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"An error occurred: {ex.Message}");
                 }
             }
             else
@@ -159,7 +169,7 @@ namespace Front_essetrack.Views
 
                 if (email_input == savedEmail && hashedInputPassword == savedHash)
                 {
-                    MessageBox.Show("Logged in offline successfully.", "Offline Login", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("Logged in offline successfully.");
                     var mainWindow = Application.Current.MainWindow as MainWindow;
                     if (mainWindow?.MainFrame != null)
                     {
@@ -170,7 +180,7 @@ namespace Front_essetrack.Views
                 }
                 else
                 {
-                    MessageBox.Show("Offline login failed. Credentials don't match saved ones.", "Offline Login", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Offline login failed. Credentials don't match saved ones.");
                 }
             }
         }

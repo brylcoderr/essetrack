@@ -9,7 +9,7 @@ namespace Front_essetrack.Views.Shared
     public partial class SearchResultsPopup : UserControl
     {
         private readonly SearchService _searchService;
-        public event Action ClosePopupRequested;
+        public event Action? ClosePopupRequested;
 
         public SearchResultsPopup()
         {
@@ -33,7 +33,7 @@ namespace Front_essetrack.Views.Shared
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erreur lors de la recherche : {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Erreur lors de la recherche : {ex.Message}");
                 DataContext = new SearchResults();
             }
         }
@@ -98,7 +98,8 @@ namespace Front_essetrack.Views.Shared
             if (mainWindow != null && mainWindow.Content is MainLayout mainLayout)
             {
                 var page = Activator.CreateInstance(pageType) as Page;
-                mainLayout.NavigateTo(page);
+                if (page != null)
+                    mainLayout.NavigateTo(page);
             }
         }
     }

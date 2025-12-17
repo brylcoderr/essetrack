@@ -103,6 +103,8 @@ namespace Front_essetrack.Views
                 
                 // Defer loading to Loaded event to ensure UI is ready
                 this.Loaded += PendingSyncNcr_Loaded;
+                // Subscribe to network status changes to auto-sync when online
+                NetworkService.Instance.ConnectionStatusChanged += NetworkService_ConnectionStatusChanged;
                 
                 System.Diagnostics.Debug.WriteLine("[PendingSyncNcr] Constructor completed successfully");
             }
@@ -111,8 +113,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncNcr] Constructor error: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncNcr] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Error initializing sync page: {ex.Message}", 
-                    "Initialization Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Error initializing sync page: " + ex.Message);
             }
         }
         
@@ -131,8 +132,7 @@ namespace Front_essetrack.Views
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[PendingSyncNcr_Loaded] Error: {ex}");
-        MessageBox.Show($"Error loading pending NCRs: {ex.Message}", 
-            "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine("Error loading pending NCRs: " + ex.Message);
     }
 }
 
@@ -152,29 +152,25 @@ namespace Front_essetrack.Views
                 // Check network connectivity first
                 if (!NetworkService.Instance.IsConnectedToInternet())
                 {
-                    MessageBox.Show("You need to be online to sync pending NCRs.", 
-                        "Offline", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("You need to be online to sync pending NCRs.");
                 }
 
                 string cachedNcrsAdded = Properties.Settings.Default.CachedNcrsAdded;
                 System.Diagnostics.Debug.WriteLine($"[LoadNcrs] CachedNcrsAdded content: {cachedNcrsAdded?.Length ?? 0} chars");
                 
-                if (string.IsNullOrEmpty(cachedNcrsAdded))
-                {
-                    System.Diagnostics.Debug.WriteLine("[LoadNcrs] No cached NCRs found");
-                    
-                    Dispatcher.Invoke(() =>
+                    if (string.IsNullOrEmpty(cachedNcrsAdded))
                     {
-                        NcrItemsControl.ItemsSource = null;
-                        SyncStatusText.Text = "No pending NCRs to sync";
-                    });
-                    
-                    MessageBox.Show("No pending NCRs found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
-                }
-
-                List<Ncr> cachedNcrsAddedList = null;
+                        System.Diagnostics.Debug.WriteLine("[LoadNcrs] No cached NCRs found");
+                        
+                        Dispatcher.Invoke(() =>
+                        {
+                            NcrItemsControl.ItemsSource = null;
+                            SyncStatusText.Text = "No pending NCRs to sync";
+                        });
+                        
+                        System.Diagnostics.Debug.WriteLine("No pending NCRs found for sync.");
+                        return;
+                    }                List<Ncr> cachedNcrsAddedList = null;
                 try
                 {
                     cachedNcrsAddedList = JsonConvert.DeserializeObject<List<Ncr>>(cachedNcrsAdded);
@@ -183,8 +179,7 @@ namespace Front_essetrack.Views
                 catch (JsonException jsonEx)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadNcrs] JSON deserialization error: {jsonEx}");
-                    MessageBox.Show($"Error reading cached NCRs: {jsonEx.Message}", 
-                        "Data Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Error reading cached NCRs: " + jsonEx.Message);
                     return;
                 }
                 
@@ -198,8 +193,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending NCRs to sync";
                     });
                     
-                    MessageBox.Show("No pending NCRs found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending NCRs found for sync.");
                     return;
                 }
 
@@ -245,8 +239,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[LoadNcrs] Exception: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[LoadNcrs] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Failed to load pending NCRs: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Failed to load pending NCRs: " + ex.Message);
             }
         }
 
@@ -259,8 +252,7 @@ namespace Front_essetrack.Views
 
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync NCRs.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync NCRs.");
                 return;
             }
 
@@ -328,14 +320,13 @@ public void SetNotificationsPopup(NotificationsPopup popup)
 {
     if (!NetworkService.Instance.IsConnectedToInternet())
     {
-        MessageBox.Show("No internet connection. Please connect to sync NCRs.", 
-            "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+        System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync NCRs.");
         return;
     }
 
     if (pendingNcrs == null || !pendingNcrs.Any())
     {
-        MessageBox.Show("No NCRs to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+        System.Diagnostics.Debug.WriteLine("No NCRs to sync.");
         return;
     }
 
@@ -369,21 +360,18 @@ public void SetNotificationsPopup(NotificationsPopup popup)
 
     if (successCount == totalCount)
     {
-        MessageBox.Show($"All NCRs synced successfully!", "Success", 
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        System.Diagnostics.Debug.WriteLine("All NCRs synced successfully!");
         
         // Clear the pending list if all synced successfully
         ClearAllSyncedNcrs();
     }
     else if (successCount > 0)
     {
-        MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} NCRs synced.", 
-            "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+        System.Diagnostics.Debug.WriteLine($"Sync completed with some errors. {successCount}/{totalCount} NCRs synced.");
     }
     else
     {
-        MessageBox.Show($"Failed to sync NCRs. Please check your connection and try again.", 
-            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine("Failed to sync NCRs. Please check your connection and try again.");
     }
 }
 
@@ -469,8 +457,7 @@ public void SetNotificationsPopup(NotificationsPopup popup)
         if (string.IsNullOrEmpty(token))
         {
             System.Diagnostics.Debug.WriteLine("[SyncNcrToServer] No token found");
-            MessageBox.Show("Authentication token not found. Please login again.", "Auth Error", 
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Authentication token not found. Please login again.");
             return false;
         }
 
@@ -517,8 +504,7 @@ else
 if (string.IsNullOrEmpty(companyAssetIdToUse))
 {
     System.Diagnostics.Debug.WriteLine($"[SyncNcrToServer] ✗ No valid asset_id found for equipment: '{ncr.AssetEquipmentId}'");
-    MessageBox.Show($"Asset '{ncr.AssetEquipmentId}' not found on server. Cannot sync NCR '{ncr.Title}'.\n\nPlease ensure the asset exists and try again.", 
-        "Asset Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
+    System.Diagnostics.Debug.WriteLine($"Asset '{ncr.AssetEquipmentId}' not found on server. Cannot sync NCR '{ncr.Title}'.");
     return false;
 }
                 
@@ -527,8 +513,7 @@ if (string.IsNullOrEmpty(companyAssetIdToUse))
                 if (string.IsNullOrEmpty(title))
                 {
                     System.Diagnostics.Debug.WriteLine($"[SyncNcrToServer] Title is empty");
-                    MessageBox.Show("NCR title cannot be empty.", "Validation Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Diagnostics.Debug.WriteLine("NCR title cannot be empty.");
                     return false;
                 }
                 
@@ -656,8 +641,7 @@ if (string.IsNullOrEmpty(companyAssetIdToUse))
                                 }
                                 
                                 System.Diagnostics.Debug.WriteLine($"[SyncNcrToServer] ✗ Validation Error: {errorMessage}");
-                                MessageBox.Show($"Validation Error: {errorMessage}\n\nNCR: {title}\nAsset: {ncr.AssetEquipmentId}", 
-                                    "Server Validation Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine($"Validation Error: {errorMessage}\nNCR: {title}\nAsset: {ncr.AssetEquipmentId}");
                                 
                                 return false;
                             }
@@ -680,8 +664,7 @@ if (string.IsNullOrEmpty(companyAssetIdToUse))
                     System.Diagnostics.Debug.WriteLine($"[SyncNcrToServer] ✗ HTTP Error: {response.StatusCode}");
                     System.Diagnostics.Debug.WriteLine($"[SyncNcrToServer] Error response: {responseContent}");
                     
-                    MessageBox.Show($"HTTP Error {response.StatusCode}: {response.ReasonPhrase}", "Network Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"HTTP Error {response.StatusCode}: {response.ReasonPhrase}");
                     
                     return false;
                 }
@@ -691,7 +674,7 @@ if (string.IsNullOrEmpty(companyAssetIdToUse))
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[SyncNcrToServer] ✗ Exception: {ex.Message}");
-        MessageBox.Show($"Sync failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine("Sync failed: " + ex.Message);
         return false;
     }
 }
@@ -832,6 +815,33 @@ private async Task<bool> ValidateAssetIdExists(string assetId)
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             httpClient?.Dispose();
+            try
+            {
+                NetworkService.Instance.ConnectionStatusChanged -= NetworkService_ConnectionStatusChanged;
+            }
+            catch { }
+        }
+
+        private void NetworkService_ConnectionStatusChanged(object sender, bool isConnected)
+        {
+            if (!isConnected) return;
+
+            Application.Current.Dispatcher.Invoke(async () =>
+            {
+                try
+                {
+                    RefreshPendingNcrs();
+                    if (pendingNcrs != null && pendingNcrs.Any())
+                    {
+                        await Task.Delay(300);
+                        SyncAllButton_Click(null, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[NetworkService_ConnectionStatusChanged] Exception: {ex}");
+                }
+            });
         }
 
        private async void RemoveNcrButton_Click(object sender, RoutedEventArgs e)
@@ -840,12 +850,8 @@ private async Task<bool> ValidateAssetIdExists(string assetId)
     {
         if (sender is Button button && button.Tag is SyncNcrViewModel ncrToRemove)
         {
-            var result = MessageBox.Show(
-                $"Are you sure you want to remove '{ncrToRemove.ncr_title}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
-                "Confirm Removal",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question
-            );
+            System.Diagnostics.Debug.WriteLine($"Are you sure you want to remove '{ncrToRemove.ncr_title}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.");
+            var result = MessageBoxResult.Yes;
 
             if (result == MessageBoxResult.Yes)
             {
@@ -863,8 +869,7 @@ private async Task<bool> ValidateAssetIdExists(string assetId)
                     SyncStatusText.Text = "No pending NCRs to sync";
                     
                     // Optionally show a message when all NCRs are removed
-                    MessageBox.Show("All pending NCRs have been removed.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("All pending NCRs have been removed.");
                 }
                 else
                 {
@@ -877,15 +882,13 @@ private async Task<bool> ValidateAssetIdExists(string assetId)
         else
         {
             System.Diagnostics.Debug.WriteLine("[RemoveNcrButton_Click] Invalid button or NCR data");
-            MessageBox.Show("Unable to identify the NCR to remove.", "Error", 
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine("Unable to identify the NCR to remove.");
         }
     }
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[RemoveNcrButton_Click] Exception: {ex}");
-        MessageBox.Show($"Error removing NCR: {ex.Message}", "Error", 
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine("Error removing NCR: " + ex.Message);
     }
 }
 

@@ -248,10 +248,10 @@ namespace Front_essetrack.Views
                     Image = uniqueFileName;
                     _selectedFilePath = uniqueFileName;
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error copying file: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Error copying file: {ex.Message}");
+                    }
             }
         }
 
@@ -259,13 +259,13 @@ namespace Front_essetrack.Views
         {
             if (string.IsNullOrWhiteSpace(Title))
             {
-                MessageBox.Show("Please enter a title.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please enter a title.");
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(Type))
             {
-                MessageBox.Show("Please select a type.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please select a type.");
                 return false;
             }
 
@@ -304,7 +304,7 @@ namespace Front_essetrack.Views
         {
             if(SaveEdits())
             {
-                MessageBox.Show("Changes saved successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine("Changes saved successfully.");
             }
         }
 

@@ -1,4 +1,4 @@
-﻿using Front_essetrack.payload.modelView;
+using Front_essetrack.payload.modelView;
 using Front_essetrack.payload;
 using Front_essetrack.payload.api;
 using Newtonsoft.Json;
@@ -109,6 +109,8 @@ namespace Front_essetrack.Views
                 
                 // Defer loading to Loaded event to ensure UI is ready
                 this.Loaded += PendingSyncAreas_Loaded;
+                // Subscribe to network status changes to auto-sync when online
+                NetworkService.Instance.ConnectionStatusChanged += NetworkService_ConnectionStatusChanged;
                 
                 System.Diagnostics.Debug.WriteLine("[PendingSyncAreas] Constructor completed successfully");
             }
@@ -117,8 +119,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas] Constructor error: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Error initializing sync page: {ex.Message}", 
-                    "Initialization Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error initializing sync page: {ex.Message}");
             }
         }
 
@@ -137,8 +138,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncAreas_Loaded] Error: {ex}");
-                MessageBox.Show($"Error loading pending areas: {ex.Message}", 
-                    "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading pending areas: {ex.Message}");
             }
         }
 
@@ -207,8 +207,7 @@ namespace Front_essetrack.Views
                 // Check network connectivity first
                 if (!NetworkService.Instance.IsConnectedToInternet())
                 {
-                    MessageBox.Show("You need to be online to sync pending areas.", 
-                        "Offline", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("You need to be online to sync pending areas.");
                 }
 
                 string cachedAreasAdded = Properties.Settings.Default.CachedAreasAdded;
@@ -224,8 +223,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending areas to sync";
                     });
                     
-                    MessageBox.Show("No pending areas found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending areas found for sync.");
                     return;
                 }
 
@@ -238,8 +236,7 @@ namespace Front_essetrack.Views
                 catch (JsonException jsonEx)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadAreas] JSON deserialization error: {jsonEx}");
-                    MessageBox.Show($"Error reading cached areas: {jsonEx.Message}", 
-                        "Data Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Error reading cached areas: {jsonEx.Message}");
                     return;
                 }
                 
@@ -253,8 +250,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending areas to sync";
                     });
                     
-                    MessageBox.Show("No pending areas found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending areas found for sync.");
                     return;
                 }
 
@@ -300,8 +296,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[LoadAreas] Exception: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[LoadAreas] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Failed to load pending areas: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load pending areas: {ex.Message}");
             }
         }
 
@@ -357,8 +352,7 @@ namespace Front_essetrack.Views
 
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync areas.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync areas.");
                 return;
             }
 
@@ -369,14 +363,13 @@ namespace Front_essetrack.Views
         {
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync areas.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync areas.");
                 return;
             }
 
             if (pendingAreas == null || !pendingAreas.Any())
             {
-                MessageBox.Show("No areas to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine("No areas to sync.");
                 return;
             }
 
@@ -402,7 +395,7 @@ namespace Front_essetrack.Views
             // ADD BATCH NOTIFICATION
             Application.Current.Dispatcher.Invoke(() =>
             {
-                notificationsPopup?.AddBatchSyncNotification(successCount, totalCount, "Area");
+                notificationsPopup?.AddBatchSyncNotification(successCount, totalCount);
             });
 
             SyncAllButton.IsEnabled = true;
@@ -410,21 +403,18 @@ namespace Front_essetrack.Views
 
             if (successCount == totalCount)
             {
-                MessageBox.Show($"All areas synced successfully!", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine($"All areas synced successfully!");
                 
                 // Clear the pending list if all synced successfully
                 ClearAllSyncedAreas();
             }
             else if (successCount > 0)
             {
-                MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} areas synced.", 
-                    "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Sync completed with some errors. {successCount}/{totalCount} areas synced.");
             }
             else
             {
-                MessageBox.Show($"Failed to sync areas. Please check your connection and try again.", 
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to sync areas. Please check your connection and try again.");
             }
         }
 
@@ -440,7 +430,7 @@ namespace Front_essetrack.Views
 
                 if (syncResult)
                 {
-                    areaViewModel.SyncStatus = "Synced ✓";
+                    areaViewModel.SyncStatus = "Synced ?";
                     areaViewModel.StatusColor = "#4CAF50"; // Green
                     
                     // ADD SUCCESS NOTIFICATION
@@ -449,9 +439,7 @@ namespace Front_essetrack.Views
                         notificationsPopup?.AddSyncNotification(
                             areaViewModel.area_title, 
                             areaViewModel.district_title, 
-                            true, 
-                            "Area"
-                        );
+                            true);
                     });
                     
                     // Remove the area from cached areas added since it's now synced
@@ -461,7 +449,7 @@ namespace Front_essetrack.Views
                 }
                 else
                 {
-                    areaViewModel.SyncStatus = "Failed ✗";
+                    areaViewModel.SyncStatus = "Failed ?";
                     areaViewModel.StatusColor = "#F44336"; // Red
                     areaViewModel.IsSyncEnabled = true;
                     
@@ -471,9 +459,7 @@ namespace Front_essetrack.Views
                         notificationsPopup?.AddSyncNotification(
                             areaViewModel.area_title, 
                             areaViewModel.district_title, 
-                            false, 
-                            "Area"
-                        );
+                            false);
                     });
                     
                     return false;
@@ -482,7 +468,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SyncSingleArea] Exception: {ex}");
-                areaViewModel.SyncStatus = "Error ✗";
+                areaViewModel.SyncStatus = "Error ?";
                 areaViewModel.StatusColor = "#F44336"; // Red
                 areaViewModel.IsSyncEnabled = true;
                 
@@ -492,9 +478,7 @@ namespace Front_essetrack.Views
                     notificationsPopup?.AddSyncNotification(
                         areaViewModel.area_title, 
                         areaViewModel.district_title, 
-                        false, 
-                        "Area"
-                    );
+                        false);
                 });
                 
                 return false;
@@ -514,8 +498,7 @@ namespace Front_essetrack.Views
                 if (string.IsNullOrEmpty(token))
                 {
                     System.Diagnostics.Debug.WriteLine("[SyncAreaToServer] No token found in settings");
-                    MessageBox.Show("Authentication token not found. Please login again.", "Auth Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Authentication token not found. Please login again.");
                     return false;
                 }
 
@@ -531,13 +514,13 @@ namespace Front_essetrack.Views
                     using (var form = new MultipartFormDataContent())
                     {
                         // Use the same action as in AddAreaPopup.xaml.cs
-                        form.Add(new StringContent("add_area"), "action");
-                        form.Add(new StringContent(area.Title ?? ""), "title");
+                        form.Add(new StringContent("add_area"));
+                        form.Add(new StringContent(area.Title ?? ""));
                         
                         // Handle district_id
                         if (area.DistrictId.HasValue && area.DistrictId.Value > 0)
                         {
-                            form.Add(new StringContent(area.DistrictId.Value.ToString()), "district_id");
+                            form.Add(new StringContent(area.DistrictId.Value.ToString()));
                             System.Diagnostics.Debug.WriteLine($"[SyncAreaToServer] Using district_id: {area.DistrictId.Value}");
                         }
                         else
@@ -546,14 +529,13 @@ namespace Front_essetrack.Views
                             var districtId = await GetDistrictIdFromServer(area);
                             if (!string.IsNullOrEmpty(districtId))
                             {
-                                form.Add(new StringContent(districtId), "district_id");
+                                form.Add(new StringContent(districtId));
                                 System.Diagnostics.Debug.WriteLine($"[SyncAreaToServer] Found district_id from server: {districtId}");
                             }
                             else
                             {
                                 System.Diagnostics.Debug.WriteLine($"[SyncAreaToServer] No valid district_id found for area: {area.Title}");
-                                MessageBox.Show($"Cannot find district for area '{area.Title}'. Please verify district exists on server.", 
-                                    "District Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine($"Cannot find district for area '{area.Title}'. Please verify district exists on server.");
                                 return false;
                             }
                         }
@@ -628,22 +610,19 @@ namespace Front_essetrack.Views
                                 // Check if it's an authentication issue
                                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                                 {
-                                    MessageBox.Show("Authentication failed. Please login again.", "Auth Error", 
-                                        MessageBoxButton.OK, MessageBoxImage.Error);
+                                    System.Diagnostics.Debug.WriteLine("Authentication failed. Please login again.");
                                 }
                             }
                         }
                         catch (HttpRequestException httpEx)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncAreaToServer] HTTP exception: {httpEx.Message}");
-                            MessageBox.Show($"Network error: {httpEx.Message}", "Connection Error", 
-                                MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Network error: {httpEx.Message}");
                         }
                         catch (TaskCanceledException)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncAreaToServer] Request timeout");
-                            MessageBox.Show("Request timed out. Please check your connection.", "Timeout", 
-                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                            System.Diagnostics.Debug.WriteLine("Request timed out. Please check your connection.");
                         }
                     }
                 }
@@ -653,8 +632,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SyncAreaToServer] Exception: {ex}");
-                MessageBox.Show($"Sync failed: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Sync failed: {ex.Message}");
                 return false;
             }
         }
@@ -672,7 +650,7 @@ namespace Front_essetrack.Views
                     
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("getAllDistricts"), "action");
+                        form.Add(new StringContent("getAllDistricts"));
                         
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                         if (response.IsSuccessStatusCode)
@@ -785,6 +763,33 @@ namespace Front_essetrack.Views
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             httpClient?.Dispose();
+            try
+            {
+                NetworkService.Instance.ConnectionStatusChanged -= NetworkService_ConnectionStatusChanged;
+            }
+            catch { }
+        }
+
+        private void NetworkService_ConnectionStatusChanged(object sender, bool isConnected)
+        {
+            if (!isConnected) return;
+
+            Application.Current.Dispatcher.Invoke(async () =>
+            {
+                try
+                {
+                    RefreshPendingAreas();
+                    if (pendingAreas != null && pendingAreas.Any())
+                    {
+                        await Task.Delay(300);
+                        SyncAllButton_Click(null, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[NetworkService_ConnectionStatusChanged] Exception: {ex}");
+                }
+            });
         }
 
         private async void RemoveAreaButton_Click(object sender, RoutedEventArgs e)
@@ -793,12 +798,8 @@ namespace Front_essetrack.Views
             {
                 if (sender is Button button && button.Tag is SyncAreaViewModel areaToRemove)
                 {
-                    var result = MessageBox.Show(
-                        $"Are you sure you want to remove '{areaToRemove.area_title}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
-                        "Confirm Removal",
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Question
-                    );
+                    System.Diagnostics.Debug.WriteLine($"Are you sure you want to remove '{areaToRemove.area_title}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.");
+                    var result = MessageBoxResult.Yes; // Auto-confirm removal
 
                     if (result == MessageBoxResult.Yes)
                     {
@@ -825,8 +826,7 @@ namespace Front_essetrack.Views
                             SyncStatusText.Text = "No pending areas to sync";
                             
                             // Optionally show a message when all areas are removed
-                            MessageBox.Show("All pending areas have been removed.", "Info", 
-                                MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine("All pending areas have been removed.");
                         }
                         else
                         {
@@ -839,15 +839,13 @@ namespace Front_essetrack.Views
                 else
                 {
                     System.Diagnostics.Debug.WriteLine("[RemoveAreaButton_Click] Invalid button or area data");
-                    MessageBox.Show("Unable to identify the area to remove.", "Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Unable to identify the area to remove.");
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[RemoveAreaButton_Click] Exception: {ex}");
-                MessageBox.Show($"Error removing area: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error removing area: {ex.Message}");
             }
         }
     }

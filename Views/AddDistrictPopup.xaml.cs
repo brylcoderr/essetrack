@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -51,7 +51,7 @@ namespace Front_essetrack.Views
 
                             using (var form = new MultipartFormDataContent())
                             {
-                                form.Add(new StringContent("getAllClientsbyCompanyID"), "action");
+                                form.Add(new StringContent("getAllClientsbyCompanyID"));
 
                                 HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                                 response.EnsureSuccessStatusCode();
@@ -61,7 +61,7 @@ namespace Front_essetrack.Views
 
                                 if (apiResponse.data == null || !apiResponse.data.Any())
                                 {
-                                    MessageBox.Show($"No Clients found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine($"No Clients found. Server message: {apiResponse.message}");
                                     return;
                                 }
 
@@ -87,7 +87,7 @@ namespace Front_essetrack.Views
                     catch (Exception ex)
                     {
                         System.Diagnostics.Debug.WriteLine($"[LoadClients][Online] Exception: {ex}");
-                        MessageBox.Show($"Failed to load Clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        System.Diagnostics.Debug.WriteLine($"Failed to load Clients: {ex.Message}");
                         LoadClientsFromCache();
                     }
                 }
@@ -99,7 +99,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadClients][General] Exception: {ex}");
-                MessageBox.Show($"Unexpected error in LoadClients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Unexpected error in LoadClients: {ex.Message}");
             }
         }
 
@@ -132,7 +132,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadClientsFromCache] Exception: {ex}");
-                MessageBox.Show($"Error loading cached clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading cached clients: {ex.Message}");
             }
         }
 
@@ -159,20 +159,26 @@ namespace Front_essetrack.Views
 
             if (selectedItem == null || string.IsNullOrWhiteSpace(districtName) || selectedItem.IsEnabled == false)
             {
-                MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please fill in all required fields");
                 return;
             }
 
-            string selectedClientName = selectedItem.Content.ToString();
+            string selectedClientName = selectedItem.Content?.ToString() ?? "";
+            if (string.IsNullOrWhiteSpace(selectedClientName))
+            {
+                System.Diagnostics.Debug.WriteLine("Client name is empty");
+                return;
+            }
 
             // Find the client in the list based on the selected name
             var client = this.clientsData.FirstOrDefault(c => c.name == selectedClientName);
 
             if (client == null)
             {
-                MessageBox.Show("Selected client not found in the loaded client list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Selected client not found in the loaded client list.");
                 return;
             }
+
 
             // Create new district
             var district = new District
@@ -182,6 +188,10 @@ namespace Front_essetrack.Views
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now
             };
+
+            // Append to unified offline file (always, regardless of online/offline)
+            var logData = $"Client: {client.name}\nDistrict Name: {districtName}";
+            Front_essetrack.Services.UnifiedOfflineLogger.AppendData("District", logData);
 
             if (NetworkService.Instance.IsConnectedToInternet())
             {
@@ -218,7 +228,7 @@ namespace Front_essetrack.Views
                     Properties.Settings.Default.CachedDistrictsAdded = jsonDataAdded;
                     Properties.Settings.Default.Save();
                     
-                    MessageBox.Show($"District saved to pending cache for sync when online", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine($"District saved to pending cache for sync when online");
 
                     // Update the main cache with the new district
                     UpdateMainCacheWithNewDistrict(district, client.name);
@@ -228,7 +238,7 @@ namespace Front_essetrack.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to save district in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to save district in offline mode: {ex.Message}");
                 }
             }
         }
@@ -275,12 +285,12 @@ namespace Front_essetrack.Views
 
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("add_district"), "action");
-                        form.Add(new StringContent(districtName), "title");
+                        form.Add(new StringContent("add_district"));
+                        form.Add(new StringContent(districtName));
                         
                         if (clientId.HasValue)
                         {
-                            form.Add(new StringContent(clientId.Value.ToString()), "client_id");
+                            form.Add(new StringContent(clientId.Value.ToString()));
                         }
 
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
@@ -295,25 +305,25 @@ namespace Front_essetrack.Views
                                 dynamic jsonResponse = JsonConvert.DeserializeObject(json);
                                 if (jsonResponse != null && jsonResponse.status == 0)
                                 {
-                                    MessageBox.Show("District added successfully to the server!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine("District added successfully to the server!");
                                     return true;
                                 }
                                 else if (jsonResponse != null && jsonResponse.message != null)
                                 {
-                                    MessageBox.Show($"Server message: {jsonResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                    System.Diagnostics.Debug.WriteLine($"Server message: {jsonResponse.message}");
                                     return false;
                                 }
                             }
                             catch (Exception parseEx)
                             {
                                 System.Diagnostics.Debug.WriteLine($"[AddDistrictToServerAsync] Parse error: {parseEx}");
-                                MessageBox.Show("District added but response parsing failed", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine("District added but response parsing failed");
                                 return true;
                             }
                         }
                         else
                         {
-                            MessageBox.Show($"Failed to add District. Status: {response.StatusCode}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Failed to add District. Status: {response.StatusCode}");
                             return false;
                         }
                     }
@@ -321,7 +331,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to add district to the server: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to add district to the server: {ex.Message}");
                 return false;
             }
 
@@ -344,7 +354,7 @@ namespace Front_essetrack.Views
 
         private void ClientComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Cette méthode est nécessaire pour le binding XAML mais n'a pas besoin d'implémentation spécifique
+            // Cette m�thode est n�cessaire pour le binding XAML mais n'a pas besoin d'impl�mentation sp�cifique
         }
     }
 }

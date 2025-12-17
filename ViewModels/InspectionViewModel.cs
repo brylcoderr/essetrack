@@ -57,7 +57,7 @@ namespace Front_essetrack.ViewModels
         private ObservableCollection<CMLRow> _cmlRows = new ObservableCollection<CMLRow>();
         private ObservableCollection<PipingCMLRow> _pipingCMLRows = new ObservableCollection<PipingCMLRow>();
         private ObservableCollection<NozzlesCMLRow> _nozzlesCMLRows = new ObservableCollection<NozzlesCMLRow>();
-        private ObservableCollection<FlangeRateRow> _flangeRateRows = new ObservableCollection<FlangeRateRow>();
+    private ObservableCollection<Front_essetrack.payload.modelView.FlangeRateRowViewModel> _flangeRateRows = new ObservableCollection<Front_essetrack.payload.modelView.FlangeRateRowViewModel>();
         private ObservableCollection<HeaderBoxRow> _headerBoxRows = new ObservableCollection<HeaderBoxRow>();
         private ObservableCollection<HeaderBoxCMLRow> _headerBoxCMLRows = new ObservableCollection<HeaderBoxCMLRow>();
         private ObservableCollection<BlockRow> _blockRows = new ObservableCollection<BlockRow>();
@@ -243,7 +243,7 @@ namespace Front_essetrack.ViewModels
             NozzlesCMLRows.Add(new NozzlesCMLRow());
             NozzlesCMLRows.Add(new NozzlesCMLRow());
             NozzlesCMLRows.Add(new NozzlesCMLRow());
-            FlangeRateRows = new ObservableCollection<FlangeRateRow>();
+            FlangeRateRows = new ObservableCollection<Front_essetrack.payload.modelView.FlangeRateRowViewModel>();
             HeaderBoxRows = new ObservableCollection<HeaderBoxRow>();
             HeaderBoxCMLRows = new ObservableCollection<HeaderBoxCMLRow>();
             // Add 3 default rows for HeaderBoxCMLRows
@@ -255,7 +255,7 @@ namespace Front_essetrack.ViewModels
             DrawingRows = new ObservableCollection<DrawingRow>();
             VesselCMLRows = new ObservableCollection<VesselCMLRow>();
             // Add a default row for FlangeRateRows
-            FlangeRateRows.Add(new FlangeRateRow());
+            FlangeRateRows.Add(new Front_essetrack.payload.modelView.FlangeRateRowViewModel());
 
             // Add initial rows
             AddLocationRow();
@@ -551,7 +551,7 @@ namespace Front_essetrack.ViewModels
             }
         }
 
-        public ObservableCollection<FlangeRateRow> FlangeRateRows
+        public ObservableCollection<Front_essetrack.payload.modelView.FlangeRateRowViewModel> FlangeRateRows
         {
             get => _flangeRateRows;
             set
@@ -869,7 +869,7 @@ namespace Front_essetrack.ViewModels
 
         public void AddFlangeRateRow()
         {
-            FlangeRateRows.Add(new FlangeRateRow());
+            FlangeRateRows.Add(new Front_essetrack.payload.modelView.FlangeRateRowViewModel());
         }
 
         public void AddHeaderBoxCMLRow()
@@ -1037,7 +1037,7 @@ namespace Front_essetrack.ViewModels
                 PipingCMLRows.Remove(pipingCMLRow);
             else if (parameter is NozzlesCMLRow nozzlesCMLRow)
                 NozzlesCMLRows.Remove(nozzlesCMLRow);
-            else if (parameter is FlangeRateRow flangeRateRow)
+            else if (parameter is Front_essetrack.payload.modelView.FlangeRateRowViewModel flangeRateRow)
                 FlangeRateRows.Remove(flangeRateRow);
             else if (parameter is HeaderBoxCMLRow headerBoxCMLRow)
                 HeaderBoxCMLRows.Remove(headerBoxCMLRow);

@@ -5,85 +5,15 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:Front_essetrack.Views"
       mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
-      Title="PendingSyncNcr"
-      Unloaded="Page_Unloaded">
+    d:DesignHeight="450" d:DesignWidth="800"
+    Title="PendingSyncNcr"
+    Background="{DynamicResource PrimaryBackground}"
+    Unloaded="Page_Unloaded">
 
     <Page.Resources>
-        <!-- Custom ScrollBar Style -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="8"/>
-            <Setter Property="Background" Value="#F0F0F0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid Background="{TemplateBinding Background}">
-                            <Track Name="PART_Track" IsDirectionReversed="True">
-                                <Track.Thumb>
-                                    <Thumb>
-                                        <Thumb.Template>
-                                            <ControlTemplate>
-                                                <Border Background="#C0C0C0" CornerRadius="4" Width="6" Margin="1,0"/>
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        
-        <!-- Base Sync Button Style -->
-        <Style x:Key="SyncButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#4CAF50"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="#45A049"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" 
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#45A049"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#3E8E41"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Background" Value="#CCCCCC"/>
-                                <Setter Property="Foreground" Value="#666666"/>
-                                <Setter Property="Cursor" Value="Arrow"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Individual Sync Button Style -->
-        <Style x:Key="IndividualSyncButtonStyle" TargetType="Button" BasedOn="{StaticResource SyncButtonStyle}">
-            <Setter Property="Background" Value="#2196F3"/>
-            <Setter Property="BorderBrush" Value="#1976D2"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1976D2"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#1565C0"/>
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="Background" Value="{DynamicResource SecondaryBackground}"/>
         </Style>
     </Page.Resources>
 
@@ -95,42 +25,24 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         
-        <!-- Page Title -->
-        <TextBlock Text="Pending Sync NCRs" 
-                   FontWeight="SemiBold" 
-                   FontSize="24" 
-                   Margin="32,32,32,12"
-                   Foreground="#333333"/>
-        
-        <!-- Sync All Bar -->
-        <Border Grid.Row="1" 
-                Background="#F8F9FA" 
-                BorderBrush="#E0E0E0" 
-                BorderThickness="0,1,0,1"
-                Padding="32,16">
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{DynamicResource PrimaryBackground}" Padding="32,24,32,12" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
+            <StackPanel>
+                <TextBlock Text="Pending Sync NCRs" Style="{StaticResource PageTitleStyle}" FontSize="24"/>
+                <TextBlock Text="Review and sync non-conformance reports" Foreground="{DynamicResource SecondaryForeground}" FontSize="13" Opacity="0.85"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Action Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource SecondaryBackground}" Padding="32,12" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="SyncAllButton" 
-                        Content="🔄 Sync All NCRs" 
-                        Style="{StaticResource SyncButtonStyle}"
-                        Click="SyncAllButton_Click"
-                        Margin="0,0,16,0"
-                        Padding="16,8"
-                        FontSize="14"/>
-                
-                <TextBlock x:Name="SyncStatusText" 
-                           VerticalAlignment="Center" 
-                           Foreground="#666666" 
-                           FontStyle="Italic"
-                           FontSize="14"/>
+                <Button x:Name="SyncAllButton" Content="🔄 Sync All NCRs" Style="{StaticResource SyncAllButtonStyle}" Click="SyncAllButton_Click" Margin="0,0,12,0"/>
+                <TextBlock x:Name="SyncStatusText" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryForeground}" FontSize="13" Opacity="0.8"/>
             </StackPanel>
         </Border>
         
         <!-- NCR List -->
-        <ScrollViewer Grid.Row="2" 
-                      HorizontalScrollBarVisibility="Disabled" 
-                      VerticalScrollBarVisibility="Auto"
-                      Background="Transparent"
-                      Padding="20,20,12,20">
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="32,24,20,24" Background="{DynamicResource PrimaryBackground}">
             <ItemsControl x:Name="NcrItemsControl">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -141,21 +53,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="12" 
-                                Background="White" 
-                                Margin="12" 
-                                Width="320"
-                                MinHeight="220"
-                                BorderBrush="#E0E0E0"
-                                BorderThickness="1">
-                            <Border.Effect>
-                                <DropShadowEffect Color="Gray" 
-                                                  Direction="270" 
-                                                  ShadowDepth="2" 
-                                                  BlurRadius="8" 
-                                                  Opacity="0.2"/>
-                            </Border.Effect>
-                            <Grid Margin="20">
+                        <Border CornerRadius="8" Background="{DynamicResource CardBackground}" Margin="12" Width="320" MinHeight="220" BorderBrush="{DynamicResource Border}" BorderThickness="1" Effect="{StaticResource DropShadowEffect}">
+                            <Grid Margin="16">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
@@ -230,27 +129,10 @@
                                 </StackPanel>
                                 
                                 <!-- Buttons -->
-<StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Center">
-    <Button Content="Sync NCR" 
-            Style="{StaticResource IndividualSyncButtonStyle}"
-            Tag="{Binding}"
-            Click="SyncNcrButton_Click"
-            IsEnabled="{Binding IsSyncEnabled, FallbackValue=True}"
-            Padding="0,8"
-            FontSize="13"
-            Width="120"
-            Margin="0,0,10,0"/>
-
-    <Button Content="Remove NCR"
-            Background="#F44336"
-            Foreground="White"
-            BorderBrush="#D32F2F"
-            Tag="{Binding}"
-            Click="RemoveNcrButton_Click"
-            Padding="0,8"
-            FontSize="13"
-            Width="120"/>
-</StackPanel>
+                                <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button Content="Sync NCR" Style="{StaticResource PrimaryButtonStyle}" Tag="{Binding}" Click="SyncNcrButton_Click" IsEnabled="{Binding IsSyncEnabled, FallbackValue=True}" MinWidth="120"/>
+                                    <Button Content="Remove NCR" Style="{StaticResource BaseButtonStyle}" Background="#E74C3C" Foreground="White" Tag="{Binding}" Click="RemoveNcrButton_Click" MinWidth="120" Margin="8,0,0,0"/>
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </DataTemplate>

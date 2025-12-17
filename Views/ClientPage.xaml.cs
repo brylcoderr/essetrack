@@ -129,7 +129,7 @@ private async void LoadData()
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to load data: {ex.Message}");
     }
 }
 
@@ -143,7 +143,7 @@ private void SaveDataToCache(List<ClientViewModel> clients)
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to save Clients to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to save Clients to cache: {ex.Message}");
     }
 }
 
@@ -164,7 +164,7 @@ private void LoadDatafromCache()
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to load cached Clients: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine($"Failed to load cached Clients: {ex.Message}");
         }
     }
 }

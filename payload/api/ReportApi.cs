@@ -9,7 +9,7 @@ namespace Front_essetrack.payload.api
     public class ReportApi
     {
         public int id { get; set; }
-        public int company_asset_id { get; set; }
+        public int company_asset_id { get; set; }   
         public int rep_reports_id { get; set; }
         public string token { get; set; }
         public string status { get; set; }

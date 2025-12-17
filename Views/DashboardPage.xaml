@@ -374,7 +374,7 @@
                             <TextBlock Text="New Job"
                                        FontSize="20"
                                        FontWeight="SemiBold"
-                                       Foreground="#1E293B"/>
+                                       Foreground="{DynamicResource PrimaryForeground}"/>
                             <Border Background="#DCFCE7"
                                     CornerRadius="12"
                                     Padding="8,2"
@@ -398,7 +398,7 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Period}"
-                                                       Foreground="#64748B"
+                                                       Foreground="{DynamicResource SecondaryForeground}"
                                                        FontSize="14"
                                                        VerticalAlignment="Center"/>
                                             <Border Grid.Column="1"
@@ -430,15 +430,15 @@
                         Effect="{StaticResource DropShadowEffect}">
                     <StackPanel Margin="24">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="40" Height="40" Fill="#22C55E" VerticalAlignment="Center"/>
+                            <Ellipse Width="40" Height="40" Fill="{DynamicResource Primary}" VerticalAlignment="Center"/>
                             <StackPanel Margin="12,0,0,0">
                                 <TextBlock Text="Assigned jobs"
                                            FontSize="20"
                                            FontWeight="SemiBold"
-                                           Foreground="#1E293B"/>
+                                           Foreground="{DynamicResource PrimaryForeground}"/>
                                 <TextBlock Text="Per Month"
                                            FontSize="14"
-                                           Foreground="#64748B"
+                                           Foreground="{DynamicResource SecondaryForeground}"
                                            Margin="0,4,0,0"/>
                             </StackPanel>
                         </StackPanel>
@@ -760,7 +760,7 @@
                 </Border>
 
                 <!-- Jobs per client -->
-                <Border Background="#22C55E"
+                <Border Background="{DynamicResource Primary}"
                         BorderBrush="#F1F5F9"
                         BorderThickness="1"
                         CornerRadius="16"
@@ -768,7 +768,7 @@
                     <Grid DataContext="{Binding viewModel, RelativeSource={RelativeSource AncestorType=Page}}">
                         <!-- Fond vert supérieur -->
                         <Border Height="160"
-                                Background="#22C55E"
+                                Background="{DynamicResource Primary}"
                                 CornerRadius="24,24,0,0"
                                 VerticalAlignment="Top"/>
 
@@ -804,13 +804,13 @@
                                     <StackPanel VerticalAlignment="Center"
                                                 HorizontalAlignment="Center"
                                                 Margin="24">
-                                        <TextBlock Text= "{Binding company_titleOne}"
+                                        <TextBlock Text="{Binding company_titleFour}"
                                                    FontWeight="SemiBold"
                                                    FontSize="16"
-                                                   Foreground="#1E293B"
+                                                   Foreground="{DynamicResource PrimaryForeground}"
                                                    HorizontalAlignment="Center"/>
-                                        <TextBlock Text= "{Binding owner_nameOne}"
-                                                   Foreground="#64748B"
+                                        <TextBlock Text="{Binding owner_nameFour}"
+                                                   Foreground="{DynamicResource SecondaryForeground}"
                                                    FontSize="14"
                                                    Margin="0,8,0,0"
                                                    HorizontalAlignment="Center"/>
@@ -844,13 +844,13 @@
                                     <StackPanel VerticalAlignment="Center"
                                                 HorizontalAlignment="Center"
                                                 Margin="24">
-                                        <TextBlock Text= "{Binding company_titleThree}"
+                                        <TextBlock Text="{Binding company_titleThree}"
                                                    FontWeight="SemiBold"
                                                    FontSize="16"
-                                                   Foreground="#1E293B"
+                                                   Foreground="{DynamicResource PrimaryForeground}"
                                                    HorizontalAlignment="Center"/>
-                                        <TextBlock Text= "{Binding owner_nameThree}"
-                                                   Foreground="#64748B"
+                                        <TextBlock Text="{Binding owner_nameThree}"
+                                                   Foreground="{DynamicResource SecondaryForeground}"
                                                    FontSize="14"
                                                    Margin="0,8,0,0"
                                                    HorizontalAlignment="Center"/>

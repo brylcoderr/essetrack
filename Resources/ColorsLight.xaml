@@ -1,15 +1,115 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="PrimaryBackground" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="SecondaryBackground" Color="#FFF8FAFC"/>
-    <SolidColorBrush x:Key="SidebarBackground" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="NavbarBackground" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="PrimaryForeground" Color="#1E293B"/>
-    <SolidColorBrush x:Key="SecondaryForeground" Color="#64748B"/>
-    <SolidColorBrush x:Key="Accent" Color="#0EA5E9"/>
-    <SolidColorBrush x:Key="Border" Color="#E2E8F0"/>
+    
+    <!-- ========================================
+         ESSETRACK COLOR SYSTEM - FOREST BASE THEME
+         Nature-inspired, calm, organic, professional
+         ======================================== -->
+    
+    <!-- FOREST (Primary Brand - Green) -->
+    <!-- Adjusted to brass equivalents so any direct references become brass across the app -->
+    <Color x:Key="ForestLogoAnchor">#AF812E</Color>
+    <Color x:Key="ForestDark">#AF812E</Color>
+    <Color x:Key="ForestBase">#C59744</Color>
+    <Color x:Key="ForestHover">#D1AC69</Color>
+    <Color x:Key="ForestSoft">#F3EADA</Color>
+    <Color x:Key="ForestSubtle">#E2CBA2</Color>
+    
+    <!-- BRASS (Secondary Brand - Gold) -->
+    <Color x:Key="BrassLogoAnchor">#AF812E</Color>
+    <Color x:Key="BrassBase">#C59744</Color>
+    <Color x:Key="BrassHover">#D1AC69</Color>
+    <Color x:Key="BrassSoft">#F3EADA</Color>
+    <Color x:Key="BrassSubtle">#E2CBA2</Color>
+    
+    <!-- OLIVE (Bridge/Accent) -->
+    <Color x:Key="OliveAccent">#6B5E36</Color>
+    <Color x:Key="OliveSoft">#B5AA89</Color>
+    
+    <!-- NEUTRALS (Warm, Light UI) -->
+    <Color x:Key="NeutralAppBackground">#F7F6F1</Color>
+    <Color x:Key="NeutralSurface">#F3F2EF</Color>
+    <Color x:Key="NeutralCard">#EDEBE4</Color>
+    <Color x:Key="NeutralDividerSubtle">#E7E5DE</Color>
+    <Color x:Key="NeutralBorderSoft">#E0DDD3</Color>
+    <Color x:Key="NeutralBorderStrong">#D0CDBC</Color>
+    <Color x:Key="NeutralMuted">#8C928C</Color>
+    
+    <!-- TEXT COLORS -->
+    <Color x:Key="TextPrimary">#2F3A35</Color>
+    <Color x:Key="TextSecondary">#646D67</Color>
+    <Color x:Key="TextDisabled">#A9B0AC</Color>
+    <Color x:Key="TextInverse">#FFFFFF</Color>
+    
+    <!-- SEMANTIC TOKENS - PRIMARY (Brass as brand primary for buttons/navbar) -->
+    <SolidColorBrush x:Key="Primary" Color="{StaticResource BrassBase}"/>
+    <SolidColorBrush x:Key="PrimaryHover" Color="{StaticResource BrassHover}"/>
+    <SolidColorBrush x:Key="PrimaryActive" Color="{StaticResource BrassLogoAnchor}"/>
+    <SolidColorBrush x:Key="PrimaryDisabledBg" Color="{StaticResource BrassSoft}"/>
+    <SolidColorBrush x:Key="PrimaryDisabledText" Color="{StaticResource TextDisabled}"/>
+    
+    <!-- SEMANTIC TOKENS - SECONDARY (Brass) -->
+    <SolidColorBrush x:Key="Secondary" Color="{StaticResource BrassHover}"/>
+    <SolidColorBrush x:Key="SecondaryHover" Color="{StaticResource BrassSubtle}"/>
+    <SolidColorBrush x:Key="SecondaryActive" Color="{StaticResource BrassBase}"/>
+    <SolidColorBrush x:Key="SecondaryDisabledBg" Color="{StaticResource BrassSoft}"/>
+    <SolidColorBrush x:Key="SecondaryDisabledText" Color="{StaticResource TextDisabled}"/>
+    
+    <!-- BACKGROUNDS -->
+    <SolidColorBrush x:Key="PrimaryBackground" Color="{StaticResource NeutralAppBackground}"/>
+    <SolidColorBrush x:Key="SecondaryBackground" Color="{StaticResource NeutralSurface}"/>
+    <SolidColorBrush x:Key="SidebarBackground" Color="{StaticResource NeutralSurface}"/>
+    <SolidColorBrush x:Key="NavbarBackground" Color="{StaticResource BrassBase}"/>
+    <SolidColorBrush x:Key="CardBackground" Color="{StaticResource NeutralCard}"/>
     <SolidColorBrush x:Key="InputBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="InputBorder" Color="#B6862C"/>
-    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="CardShadow" Color="#1E293B"/>
+    
+    <!-- FOREGROUND / TEXT -->
+    <SolidColorBrush x:Key="PrimaryForeground" Color="{StaticResource TextPrimary}"/>
+    <SolidColorBrush x:Key="SecondaryForeground" Color="{StaticResource TextSecondary}"/>
+    <SolidColorBrush x:Key="DisabledForeground" Color="{StaticResource TextDisabled}"/>
+    <SolidColorBrush x:Key="InverseForeground" Color="{StaticResource TextInverse}"/>
+    
+    <!-- BORDERS & DIVIDERS -->
+    <SolidColorBrush x:Key="Border" Color="{StaticResource NeutralBorderSoft}"/>
+    <SolidColorBrush x:Key="BorderStrong" Color="{StaticResource NeutralBorderStrong}"/>
+    <SolidColorBrush x:Key="Divider" Color="{StaticResource NeutralDividerSubtle}"/>
+    <SolidColorBrush x:Key="InputBorder" Color="{StaticResource BrassBase}"/>
+    
+    <!-- ACCENT -->
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource BrassBase}"/>
+    
+    <!-- FOCUS & STATES -->
+    <SolidColorBrush x:Key="FocusRing" Color="#66C59744"/><!-- rgba(197,151,68,0.40) -->
+    
+    <!-- SHADOWS & OVERLAYS -->
+    <Color x:Key="ShadowSoft">#1411271E</Color><!-- rgba(17,39,30,0.08) -->
+    <Color x:Key="ShadowMedium">#2411271E</Color><!-- rgba(17,39,30,0.14) -->
+    <Color x:Key="ModalOverlay">#5211271E</Color><!-- rgba(17,39,30,0.32) -->
+    <SolidColorBrush x:Key="CardShadow" Color="{StaticResource ShadowSoft}"/>
+    
+    <!-- GRADIENTS -->
+    <LinearGradientBrush x:Key="BrandSweepGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource ForestBase}" Offset="0"/>
+        <GradientStop Color="{StaticResource BrassHover}" Offset="1"/>
+    </LinearGradientBrush>
+    
+    <LinearGradientBrush x:Key="WindowChromeGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource NeutralAppBackground}" Offset="0"/>
+        <GradientStop Color="#EFEDE6" Offset="0.6"/>
+        <GradientStop Color="#E7E1D4" Offset="1"/>
+    </LinearGradientBrush>
+    
+    <LinearGradientBrush x:Key="LogoAccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource ForestDark}" Offset="0"/>
+        <GradientStop Color="{StaticResource OliveAccent}" Offset="0.45"/>
+        <GradientStop Color="{StaticResource BrassBase}" Offset="1"/>
+    </LinearGradientBrush>
+    
+    <!-- COMPONENT-SPECIFIC COLORS -->
+    <SolidColorBrush x:Key="HoverBackground" Color="{StaticResource BrassSoft}"/>
+    <SolidColorBrush x:Key="PressedBackground" Color="{StaticResource BrassSubtle}"/>
+    <SolidColorBrush x:Key="SelectedBackground" Color="{StaticResource BrassSoft}"/>
+    
+    <!-- LEGACY COMPATIBILITY (if needed for gradual migration) -->
+    <SolidColorBrush x:Key="OldAccent" Color="{StaticResource BrassBase}"/>
 </ResourceDictionary> 

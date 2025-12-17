@@ -53,6 +53,127 @@ namespace Front_essetrack.Models
                 OnPropertyChanged();
             }
         }
+
+        private string _side;
+        public string Side
+        {
+            get => _side;
+            set
+            {
+                _side = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _service;
+        public string Service
+        {
+            get => _service;
+            set
+            {
+                _service = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _pressureValue;
+        public string PressureValue
+        {
+            get => _pressureValue;
+            set
+            {
+                _pressureValue = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _pressureUnit;
+        public string PressureUnit
+        {
+            get => _pressureUnit;
+            set
+            {
+                _pressureUnit = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _tempValue;
+        public string TempValue
+        {
+            get => _tempValue;
+            set
+            {
+                _tempValue = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _tempUnit;
+        public string TempUnit
+        {
+            get => _tempUnit;
+            set
+            {
+                _tempUnit = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _mdmt;
+        public string MDMT
+        {
+            get => _mdmt;
+            set
+            {
+                _mdmt = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _unit;
+        public string Unit
+        {
+            get => _unit;
+            set
+            {
+                _unit = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _efficiency;
+        public string Efficiency
+        {
+            get => _efficiency;
+            set
+            {
+                _efficiency = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _corrosionAllowance;
+        public string CorrosionAllowance
+        {
+            get => _corrosionAllowance;
+            set
+            {
+                _corrosionAllowance = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string _pwht;
+        public string PWHT
+        {
+            get => _pwht;
+            set
+            {
+                _pwht = value;
+                OnPropertyChanged();
+            }
+        }
     }
 
     public class ComponentRow : BaseRow

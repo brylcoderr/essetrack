@@ -15,7 +15,7 @@
                     CornerRadius="6"/>
             <Path Grid.Column="1"
                   Data="M7 10L12 15L17 10"
-                  Stroke="#64748B"
+                  Stroke="{DynamicResource SecondaryForeground}"
                   StrokeThickness="2"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"/>
@@ -24,8 +24,9 @@
 
     <!-- Style pour le ComboBox -->
     <Style x:Key="ComboBoxStyle" TargetType="ComboBox">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="Template">
@@ -45,11 +46,14 @@
                         <Popup IsOpen="{TemplateBinding IsDropDownOpen}"
                                Placement="Bottom"
                                PopupAnimation="Slide">
-                            <Border Background="White"
-                                    BorderBrush="#E2E8F0"
+                            <Border Background="{DynamicResource CardBackground}"
+                                    BorderBrush="{DynamicResource Border}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Margin="0,4,0,0">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#2411271E" BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="1"/>
+                                </Border.Effect>
                                 <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                             SnapsToDevicePixels="True">
                                     <ItemsPresenter/>
@@ -65,11 +69,13 @@
     <!-- Style pour les éléments du ComboBox -->
     <Style x:Key="ComboBoxItemStyle" TargetType="ComboBoxItem">
         <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border Background="{TemplateBinding Background}"
-                            Padding="{TemplateBinding Padding}">
+                            Padding="{TemplateBinding Padding}"
+                            CornerRadius="4">
                         <ContentPresenter/>
                     </Border>
                 </ControlTemplate>
@@ -77,18 +83,19 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
+                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="#F1F5F9"/>
+                <Setter Property="Background" Value="{DynamicResource SelectedBackground}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <!-- Style pour le ComboBox "Show per page" -->
     <Style x:Key="ShowComboBoxStyle" TargetType="ComboBox">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Height" Value="32"/>
         <Setter Property="Width" Value="60"/>
@@ -168,12 +175,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#F1F5F9"/>
-                            <Setter Property="Foreground" Value="#1E293B"/>
+                            <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#F1F5F9"/>
-                            <Setter Property="Foreground" Value="#1E293B"/>
+                            <Setter Property="Background" Value="{DynamicResource SelectedBackground}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

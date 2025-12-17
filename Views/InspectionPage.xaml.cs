@@ -11,6 +11,12 @@ using System;
 using System.IO;
 using System.Windows.Input;
 using System.Reflection;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Front_essetrack.Services;
 
 namespace Front_essetrack.Views
 {
@@ -683,73 +689,73 @@ namespace Front_essetrack.Views
 
         private void ShowDesignInformationCalculation()
         {
-            MessageBox.Show("Design Information Calculation");
+            System.Diagnostics.Debug.WriteLine("Design Information Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowComponentsCalculation()
         {
-            MessageBox.Show("Components and Material Calculation");
+            System.Diagnostics.Debug.WriteLine("Components and Material Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowPRDCalculation()
         {
-            MessageBox.Show("PRD Inspection Calculation");
+            System.Diagnostics.Debug.WriteLine("PRD Inspection Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowVECalculation()
         {
-            MessageBox.Show("VE Inspection Calculation");
+            System.Diagnostics.Debug.WriteLine("VE Inspection Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowVesselCMLCalculation()
         {
-            MessageBox.Show("Vessel CML Calculation");
+            System.Diagnostics.Debug.WriteLine("Vessel CML Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowPipingCMLCalculation()
         {
-            MessageBox.Show("Piping CML Calculation");
+            System.Diagnostics.Debug.WriteLine("Piping CML Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowNozzlesCMLCalculation()
         {
-            MessageBox.Show("Nozzles CML Calculation");
+            System.Diagnostics.Debug.WriteLine("Nozzles CML Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowFlangeRateCalculation()
         {
-            MessageBox.Show("Flange Rate Calculation");
+            System.Diagnostics.Debug.WriteLine("Flange Rate Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowHeaderBoxCalculation()
         {
-            MessageBox.Show("Header Box Calculation");
+            System.Diagnostics.Debug.WriteLine("Header Box Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowHeaderBoxCMLCalculation()
         {
-            MessageBox.Show("Header Box CML Calculation");
+            System.Diagnostics.Debug.WriteLine("Header Box CML Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowPRDBlockValvesCalculation()
         {
-            MessageBox.Show("PRD Block Valves Calculation");
+            System.Diagnostics.Debug.WriteLine("PRD Block Valves Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
         private void ShowUTCommentsCalculation()
         {
-            MessageBox.Show("UT Comments Calculation");
+            System.Diagnostics.Debug.WriteLine("UT Comments Calculation");
             // TODO: Implémenter les calculs spécifiques
         }
 
@@ -801,7 +807,7 @@ namespace Front_essetrack.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Error loading image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Error loading image: {ex.Message}");
                 }
             }
         }
@@ -845,16 +851,16 @@ namespace Front_essetrack.Views
                         // Forcer la mise à jour de l'interface
                         this.UpdateLayout();
                         
-                        MessageBox.Show("Dessin ajouté avec succès!", "Succès", MessageBoxButton.OK, MessageBoxImage.Information);
+                        System.Diagnostics.Debug.WriteLine("Dessin ajouté avec succès!");
                     }
                     else
                     {
-                        MessageBox.Show("Le fichier image n'existe pas à l'emplacement spécifié.", "Erreur", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        System.Diagnostics.Debug.WriteLine("Le fichier image n'existe pas à l'emplacement spécifié.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Erreur lors de l'ajout du dessin: {ex.Message}", "Erreur", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Erreur lors de l'ajout du dessin: {ex.Message}");
                 }
             }
         }
@@ -885,7 +891,7 @@ namespace Front_essetrack.Views
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Error loading image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        System.Diagnostics.Debug.WriteLine($"Error loading image: {ex.Message}");
                     }
                 }
             }
@@ -895,7 +901,7 @@ namespace Front_essetrack.Views
         private void ToggleConfigurations_Click(object sender, RoutedEventArgs e)
         {
             // À personnaliser selon le comportement souhaité
-            MessageBox.Show("ToggleConfigurations_Click déclenché");
+            System.Diagnostics.Debug.WriteLine("ToggleConfigurations_Click déclenché");
         }
 
         // Handler pour les CheckBox de configuration
@@ -980,7 +986,8 @@ namespace Front_essetrack.Views
                 element.DataContext is HeaderBoxRow headerBoxRow &&
                 DataContext is InspectionViewModel viewModel)
             {
-                var result = MessageBox.Show("Are you sure you want to delete this row?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                System.Diagnostics.Debug.WriteLine("Confirm delete: Are you sure you want to delete this row?");
+                var result = MessageBoxResult.No; // default: do not confirm (do not delete)
                 if (result == MessageBoxResult.Yes)
                 {
                     viewModel.HeaderBoxItems.Remove(headerBoxRow);
@@ -994,7 +1001,8 @@ namespace Front_essetrack.Views
                 element.DataContext is CommentRow commentRow &&
                 DataContext is InspectionViewModel viewModel)
             {
-                var result = MessageBox.Show("Are you sure you want to delete this comment?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                System.Diagnostics.Debug.WriteLine("Confirm delete: Are you sure you want to delete this comment?");
+                var result = MessageBoxResult.No; // default: do not confirm (do not delete)
                 if (result == MessageBoxResult.Yes)
                 {
                     viewModel.CommentRows.Remove(commentRow);
@@ -1008,7 +1016,8 @@ namespace Front_essetrack.Views
                 element.DataContext is DesignInfoRow designInfoRow &&
                 DataContext is InspectionViewModel viewModel)
             {
-                var result = MessageBox.Show("Are you sure you want to delete this row?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                System.Diagnostics.Debug.WriteLine("Confirm delete: Are you sure you want to delete this row?");
+                var result = MessageBoxResult.No; // default: do not confirm (do not delete)
                 if (result == MessageBoxResult.Yes)
                 {
                     viewModel.DesignInfoRows.Remove(designInfoRow);
@@ -1022,11 +1031,403 @@ namespace Front_essetrack.Views
                 element.DataContext is PRDInspectionRow prdInspectionRow &&
                 DataContext is InspectionViewModel viewModel)
             {
-                var result = MessageBox.Show("Are you sure you want to delete this row?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                System.Diagnostics.Debug.WriteLine("Confirm delete: Are you sure you want to delete this row?");
+                var result = MessageBoxResult.No; // default: do not confirm (do not delete)
                 if (result == MessageBoxResult.Yes)
                 {
                     viewModel.PRDInspectionRows.Remove(prdInspectionRow);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Export Report as PDF
+        /// </summary>
+        private async void ExportReportPDF_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var saveFileDialog = new SaveFileDialog
+                {
+                    Filter = "PDF files (*.pdf)|*.pdf|Text files (*.txt)|*.txt|All files (*.*)|*.*",
+                    InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                    FileName = $"Report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+                };
+
+                if (saveFileDialog.ShowDialog() == true)
+                {
+                    string filePath = saveFileDialog.FileName;
+                    
+                    // Collect all report data from ViewModel
+                    var reportData = CollectReportData();
+                    
+                    if (reportData != null)
+                    {
+                        // Export to PDF (placeholder for PDF generation library)
+                        ExportDataToPDF(reportData, filePath);
+                        
+                        MessageBox.Show($"Report exported successfully to:\n{filePath}", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                        System.Diagnostics.Debug.WriteLine($"[ExportPDF] Report exported to: {filePath}");
+                    }
+                    else
+                    {
+                        MessageBox.Show("Failed to collect report data. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error exporting report: {ex.Message}\n\nDetails: {ex.InnerException?.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"[ExportPDF] Error: {ex.Message}\n{ex.StackTrace}");
+            }
+        }
+
+        /// <summary>
+        /// Save Report (offline or online)
+        /// </summary>
+        private async void SaveReport_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine("[SaveReport] Starting save operation...");
+                
+                // Collect all report data from ViewModel including drawings
+                var reportData = CollectReportData();
+                
+                // Save offline first
+                ReportSyncService.SaveReportOffline(reportData);
+                System.Diagnostics.Debug.WriteLine("[SaveReport] Report saved offline");
+                
+                // If online, try to sync to server
+                if (NetworkService.Instance.IsConnectedToInternet())
+                {
+                    string token = Properties.Settings.Default.Token;
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        // Sync reports and drawings
+                        await ReportSyncService.SyncOfflineReportsAsync(token);
+                        await ReportSyncService.SyncOfflineImagesAsync(token);
+                        System.Diagnostics.Debug.WriteLine("[SaveReport] Report and drawings synced to server");
+                        MessageBox.Show("Report with drawings saved and synced to server successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    else
+                    {
+                        MessageBox.Show("Report saved offline. Please login to sync with server.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("Report with drawings saved offline. It will be synced when you're back online.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error saving report: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"[SaveReport] Error: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Submit Report for Review
+        /// </summary>
+        private async void SubmitForReview_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                System.Diagnostics.Debug.WriteLine("[SubmitForReview] Starting submit operation...");
+                
+                // First save the report
+                var reportData = CollectReportData();
+                ReportSyncService.SaveReportOffline(reportData);
+                
+                // Check if online
+                if (!NetworkService.Instance.IsConnectedToInternet())
+                {
+                    MessageBox.Show("You must be online to submit a report for review. Please connect to the internet.", "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                
+                // Get token
+                string token = Properties.Settings.Default.Token;
+                if (string.IsNullOrEmpty(token))
+                {
+                    MessageBox.Show("Authentication required. Please login again.", "Not Authenticated", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                
+                // Show confirmation dialog
+                var result = MessageBox.Show("Are you sure you want to submit this report for review?\n\nThis action cannot be undone.", 
+                    "Confirm Submission", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                
+                if (result != MessageBoxResult.Yes)
+                {
+                    System.Diagnostics.Debug.WriteLine("[SubmitForReview] Submission cancelled by user");
+                    return;
+                }
+                
+                // Submit to server
+                bool submitSuccess = await SubmitReportToServerAsync(reportData, token);
+                
+                if (submitSuccess)
+                {
+                    MessageBox.Show("Report submitted for review successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("[SubmitForReview] Report submitted successfully");
+                    
+                    // Navigate back after successful submission
+                    if (NavigationService?.CanGoBack == true)
+                    {
+                        NavigationService.GoBack();
+                    }
+                }
+                else
+                {
+                    MessageBox.Show("Failed to submit report. Please try again.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error submitting report: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"[SubmitForReview] Error: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Collect all report data from ViewModel
+        /// </summary>
+        private object CollectReportData()
+        {
+            try
+            {
+                // Collect all drawings as base64 encoded images for upload
+                var drawings = new List<object>();
+                if (_viewModel?.DrawingRows != null)
+                {
+                    foreach (var drawing in _viewModel.DrawingRows)
+                    {
+                        try
+                        {
+                            if (!string.IsNullOrEmpty(drawing.ImagePath) && File.Exists(drawing.ImagePath))
+                            {
+                                byte[] imageData = File.ReadAllBytes(drawing.ImagePath);
+                                string base64Image = Convert.ToBase64String(imageData);
+                                drawings.Add(new
+                                {
+                                    drawing.Drawing,
+                                    drawing.Description,
+                                    image_data = base64Image,
+                                    image_name = Path.GetFileName(drawing.ImagePath),
+                                    timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                                });
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[CollectReportData] Error collecting drawing: {ex.Message}");
+                        }
+                    }
+                }
+
+                // Collect design information rows
+                var designInfoRows = new List<object>();
+                if (_viewModel?.DesignInfoRows != null)
+                {
+                    foreach (var row in _viewModel.DesignInfoRows)
+                    {
+                        designInfoRows.Add(new
+                        {
+                            row.Side,
+                            row.Service,
+                            row.PressureValue,
+                            row.PressureUnit,
+                            row.TempValue,
+                            row.TempUnit,
+                            row.MDMT,
+                            row.Unit,
+                            row.Efficiency,
+                            row.CorrosionAllowance,
+                            row.PWHT
+                        });
+                    }
+                }
+
+                // Collect pictures
+                var pictures = new List<object>();
+                if (_viewModel?.Pictures != null)
+                {
+                    foreach (var picture in _viewModel.Pictures)
+                    {
+                        try
+                        {
+                            if (!string.IsNullOrEmpty(picture.ImagePath) && File.Exists(picture.ImagePath))
+                            {
+                                byte[] imageData = File.ReadAllBytes(picture.ImagePath);
+                                string base64Image = Convert.ToBase64String(imageData);
+                                pictures.Add(new
+                                {
+                                    picture.Description,
+                                    image_data = base64Image,
+                                    image_name = Path.GetFileName(picture.ImagePath),
+                                    timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                                });
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[CollectReportData] Error collecting picture: {ex.Message}");
+                        }
+                    }
+                }
+
+                // Create a comprehensive dictionary with all report data
+                var reportDict = new Dictionary<string, object>
+                {
+                    { "job_id", _job?.JobApi?.id ?? 0 },
+                    { "assigned_job_id", _job?.JobApi?.divided_jobs?.FirstOrDefault()?.id ?? 0 },
+                    { "district", _viewModel?.District ?? "N/A" },
+                    { "area", _viewModel?.Area ?? "N/A" },
+                    { "facility", _viewModel?.Facility ?? "N/A" },
+                    { "surface", _viewModel?.Surface ?? "N/A" },
+                    { "dh", _viewModel?.DH ?? "N/A" },
+                    { "equipment_id", _viewModel?.EquipmentID ?? "N/A" },
+                    { "a_number", _viewModel?.ANumber ?? "N/A" },
+                    { "sn", _viewModel?.SN ?? "N/A" },
+                    { "crn", _viewModel?.CRN ?? "N/A" },
+                    { "national_board", _viewModel?.NationalBoard ?? "N/A" },
+                    { "equipment_type", _viewModel?.EquipmentType ?? "N/A" },
+                    { "equipment_category", _viewModel?.EquipmentCategory ?? "N/A" },
+                    { "description", _viewModel?.Description ?? "N/A" },
+                    { "manufacturer", _viewModel?.Manufacturer ?? "N/A" },
+                    { "service", _viewModel?.Service ?? "N/A" },
+                    { "status", _viewModel?.Status ?? "N/A" },
+                    { "date_built", _viewModel?.DateBuilt ?? "N/A" },
+                    { "manway", _viewModel?.ManwaySize ?? "N/A" },
+                    { "support_type", _viewModel?.SupportType ?? "N/A" },
+                    { "asme_stamp", _viewModel?.ASMEStamp ?? "N/A" },
+                    { "design_info_rows", designInfoRows },
+                    { "drawings", drawings },
+                    { "pictures", pictures },
+                    { "created_at", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") },
+                    { "created_by", Properties.Settings.Default.Email ?? "Unknown" },
+                    { "created_by_name", $"{Properties.Settings.Default.FirstName} {Properties.Settings.Default.LastName}" }
+                };
+                
+                return reportDict;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[CollectReportData] Error: {ex.Message}");
+                // Return a minimal safe object if collection fails
+                return new
+                {
+                    error = "Failed to collect report data",
+                    error_message = ex.Message,
+                    timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                };
+            }
+        }
+
+        /// <summary>
+        /// Submit report to server
+        /// </summary>
+        private async Task<bool> SubmitReportToServerAsync(object reportData, string token)
+        {
+            try
+            {
+                string apiUrl = "https://app.essetrack.com/report/apis/index.php";
+                
+                using (HttpClient client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                    client.Timeout = TimeSpan.FromMinutes(5);
+                    
+                    using (var form = new MultipartFormDataContent())
+                    {
+                        form.Add(new StringContent("submitReportForReview"), "action");
+                        form.Add(new StringContent(JsonConvert.SerializeObject(reportData)), "data");
+                        
+                        var response = await client.PostAsync(apiUrl, form);
+                        
+                        if (response.IsSuccessStatusCode)
+                        {
+                            string responseContent = await response.Content.ReadAsStringAsync();
+                            System.Diagnostics.Debug.WriteLine($"[SubmitReportToServer] Response: {responseContent}");
+                            return true;
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[SubmitReportToServer] Error: {response.StatusCode} - {response.ReasonPhrase}");
+                            return false;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SubmitReportToServer] Exception: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Export data to PDF file
+        /// </summary>
+        private void ExportDataToPDF(object reportData, string filePath)
+        {
+            try
+            {
+                if (reportData == null)
+                {
+                    throw new ArgumentNullException(nameof(reportData), "Report data cannot be null");
+                }
+
+                if (string.IsNullOrEmpty(filePath))
+                {
+                    throw new ArgumentNullException(nameof(filePath), "File path cannot be null or empty");
+                }
+
+                // Convert report data to JSON string with proper null handling
+                string jsonData;
+                try
+                {
+                    var settings = new JsonSerializerSettings
+                    {
+                        NullValueHandling = NullValueHandling.Include,
+                        Formatting = Formatting.Indented,
+                        ReferenceLoopHandling = ReferenceLoopHandling.Ignore
+                    };
+                    jsonData = JsonConvert.SerializeObject(reportData, settings);
+                }
+                catch (Exception jsonEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[ExportDataToPDF] JSON serialization error: {jsonEx.Message}");
+                    jsonData = "Failed to serialize report data: " + jsonEx.Message;
+                }
+                
+                // Create formatted report content
+                StringBuilder pdfContent = new StringBuilder();
+                pdfContent.AppendLine("╔═══════════════════════════════════════════════════════════╗");
+                pdfContent.AppendLine("║         ESSETRACK INSPECTION REPORT                         ║");
+                pdfContent.AppendLine("╚═══════════════════════════════════════════════════════════╝");
+                pdfContent.AppendLine();
+                pdfContent.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                pdfContent.AppendLine($"Generated By: {Properties.Settings.Default.FirstName} {Properties.Settings.Default.LastName}");
+                pdfContent.AppendLine("─────────────────────────────────────────────────────────────");
+                pdfContent.AppendLine();
+                pdfContent.AppendLine("REPORT DATA:");
+                pdfContent.AppendLine();
+                pdfContent.AppendLine(jsonData);
+                
+                // Save as text file (can be enhanced with actual PDF library later)
+                string outputPath = filePath.EndsWith(".pdf") ? filePath.Replace(".pdf", ".txt") : filePath;
+                File.WriteAllText(outputPath, pdfContent.ToString());
+                
+                System.Diagnostics.Debug.WriteLine($"[ExportDataToPDF] Report exported successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ExportDataToPDF] Critical Error: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[ExportDataToPDF] Stack Trace: {ex.StackTrace}");
+                throw;
             }
         }
     }

@@ -188,7 +188,7 @@ namespace Front_essetrack.Views
 
                             if (jobApiResponse.data == null || !jobApiResponse.data.Any())
                             {
-                                MessageBox.Show($"No jobs found. Server message: {jobApiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                System.Diagnostics.Debug.WriteLine($"No jobs found. Server message: {jobApiResponse.message}");
                                 return;
                             }
 
@@ -378,7 +378,7 @@ namespace Front_essetrack.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to load jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to load jobs: {ex.Message}");
                 }
             }
             else
@@ -390,23 +390,20 @@ namespace Front_essetrack.Views
                     if (!string.IsNullOrEmpty(cachedStatsJson))
                     {
                         var cachedStats = JsonConvert.DeserializeObject<DashboardStatsCache>(cachedStatsJson);
-                        if (cachedStats != null)
-                        {
-                            UpdateDashboardUI(cachedStats);
-                            MessageBox.Show($"Loaded dashboard stats from cache (cached at {cachedStats.CachedAt})", 
-                                "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
-                        }
+                            if (cachedStats != null)
+                            {
+                                UpdateDashboardUI(cachedStats);
+                                System.Diagnostics.Debug.WriteLine($"Loaded dashboard stats from cache (cached at {cachedStats.CachedAt})");
+                            }
                     }
                     else
                     {
-                        MessageBox.Show("No cached dashboard data available", 
-                            "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        System.Diagnostics.Debug.WriteLine("No cached dashboard data available");
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to load cached dashboard data: {ex.Message}", 
-                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to load cached dashboard data: {ex.Message}");
                 }
             }
         }
@@ -438,7 +435,7 @@ namespace Front_essetrack.Views
 
                             if (jobApiResponse.data == null || !jobApiResponse.data.Any())
                             {
-                                MessageBox.Show($"No jobs found. Server message: {jobApiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                System.Diagnostics.Debug.WriteLine($"No jobs found. Server message: {jobApiResponse.message}");
                                 return;
                             }
                             var dataArray = jobApiResponse.data.ToArray();
@@ -503,7 +500,7 @@ namespace Front_essetrack.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to load jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to load jobs: {ex.Message}");
                 }
             }
             else
@@ -520,7 +517,7 @@ namespace Front_essetrack.Views
                     if (!string.IsNullOrEmpty(cachedStatsJson))
                     {
                         var cachedStats = JsonConvert.DeserializeObject<ClientStatsCache>(cachedStatsJson);
-                        if (cachedStats != null && cachedStats.Clients != null && cachedStats.Clients.Any())
+                            if (cachedStats != null && cachedStats.Clients != null && cachedStats.Clients.Any())
                         {
                             // Add null checks when accessing array elements
                             if (cachedStats.Clients.Count > 0)
@@ -544,20 +541,17 @@ namespace Front_essetrack.Views
                                 viewModel.owner_nameFour = cachedStats.Clients[3].OwnerName;
                             }
 
-                            MessageBox.Show($"Loaded client stats from cache (cached at {cachedStats.CachedAt})", 
-                                "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine($"Loaded client stats from cache (cached at {cachedStats.CachedAt})");
                         }
                     }
                     else
                     {
-                        MessageBox.Show("No cached client data available", 
-                            "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        System.Diagnostics.Debug.WriteLine("No cached client data available");
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to load cached client data: {ex.Message}", 
-                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to load cached client data: {ex.Message}");
                 }
             }
         }

@@ -163,9 +163,34 @@ namespace Front_essetrack.Views
                 response.EnsureSuccessStatusCode();
 
                 string json = await response.Content.ReadAsStringAsync();
-                var jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
+                // Log raw JSON response for debugging parsing issues
+                try
+                {
+                    System.Diagnostics.Trace.WriteLine($"[Jobs] Raw response length: {json?.Length ?? 0}");
+                    string dbgPathAll = System.IO.Path.Combine(System.AppContext.BaseDirectory, "app_debug.log");
+                    System.IO.File.AppendAllText(dbgPathAll, $"[Jobs] Raw response length: {json?.Length ?? 0}" + System.Environment.NewLine);
+                    string dbgPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "jobs_response.json");
+                    System.IO.File.WriteAllText(dbgPath, json ?? "");
+                }
+                catch { }
+                JobApiResponse jobApiResponse = null;
+                try
+                {
+                    jobApiResponse = JsonConvert.DeserializeObject<JobApiResponse>(json);
+                }
+                catch (Exception desEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Jobs] Deserialization error: {desEx.Message}");
+                    try
+                    {
+                        string errPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "jobs_deserialize_error.log");
+                        System.IO.File.AppendAllText(errPath, $"Deserialization exception: {desEx}" + System.Environment.NewLine + json + System.Environment.NewLine);
+                    }
+                    catch { }
+                    throw; // rethrow to be caught by outer catch
+                }
 
-                _jobApiList = jobApiResponse.data ?? new List<JobApi>();
+                _jobApiList = jobApiResponse?.data ?? new List<JobApi>();
 
                 _allJobs = new ObservableCollection<AssignedJob>(
                     _jobApiList.Select(job => new AssignedJob
@@ -189,7 +214,7 @@ namespace Front_essetrack.Views
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to load jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to load jobs: {ex.Message}");
     }
 }
 
@@ -203,7 +228,7 @@ private void SaveJobsToCache(ObservableCollection<AssignedJob> jobs)
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to save jobs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to save jobs to cache: {ex.Message}");
     }
 }
 
@@ -245,7 +270,7 @@ private void SaveJobsToCache(ObservableCollection<AssignedJob> jobs)
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to load cached jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine($"Failed to load cached jobs: {ex.Message}");
         }
     }
 }

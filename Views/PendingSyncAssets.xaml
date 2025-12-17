@@ -5,75 +5,15 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:Front_essetrack.Views"
       mc:Ignorable="d" 
-      d:DesignHeight="600" d:DesignWidth="1000"
-      Title="PendingSyncAssets"
-      Unloaded="Page_Unloaded">
+    d:DesignHeight="600" d:DesignWidth="1000"
+    Title="PendingSyncAssets"
+    Background="{DynamicResource PrimaryBackground}"
+    Unloaded="Page_Unloaded">
 
     <Page.Resources>
-        <!-- Style pour scroll bar fine -->
         <Style TargetType="ScrollBar" x:Key="FineHorizontalScrollBar">
             <Setter Property="Height" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        
-        <!-- Button Styles -->
-        <Style x:Key="SyncButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#4CAF50"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="Margin" Value="4"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" 
-                                CornerRadius="4" 
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" 
-                                              VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#45A049"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#3E8E41"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Background" Value="#CCCCCC"/>
-                                <Setter Property="Foreground" Value="#666666"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="RemoveButtonStyle" TargetType="Button" BasedOn="{StaticResource SyncButtonStyle}">
-            <Setter Property="Background" Value="#F44336"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#DA190B"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#B71C1C"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="SyncAllButtonStyle" TargetType="Button" BasedOn="{StaticResource SyncButtonStyle}">
-            <Setter Property="Background" Value="#2196F3"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1976D2"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#1565C0"/>
-                </Trigger>
-            </Style.Triggers>
         </Style>
     </Page.Resources>
 
@@ -86,32 +26,23 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="32,32,32,16">
-            <TextBlock Text="Pending Sync Assets" FontWeight="SemiBold" FontSize="24" VerticalAlignment="Center"/>
-            <TextBlock x:Name="SyncStatusText" Text="Loading..." FontSize="14" Foreground="#666666" 
-                       VerticalAlignment="Center" Margin="16,0,0,0"/>
-        </StackPanel>
+        <Border Grid.Row="0" Background="{DynamicResource PrimaryBackground}" Padding="32,24,32,12" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
+            <StackPanel>
+                <TextBlock Text="Pending Sync Assets" Style="{StaticResource PageTitleStyle}" FontSize="24"/>
+                <TextBlock x:Name="SyncStatusText" Text="Loading..." FontSize="13" Foreground="{DynamicResource SecondaryForeground}" Opacity="0.85"/>
+            </StackPanel>
+        </Border>
 
-        <!-- Action Buttons -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="32,0,32,16">
-            <Button x:Name="SyncAllButton" Content="Sync All Assets" 
-                    Style="{StaticResource SyncAllButtonStyle}"
-                    Click="SyncAllButton_Click"/>
-            <Button Content="Refresh" 
-                    Style="{StaticResource SyncButtonStyle}"
-                    Background="#FF9800"
-                    Click="RefreshButton_Click"/>
-        </StackPanel>
+        <!-- Action Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource SecondaryBackground}" Padding="32,12" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="SyncAllButton" Content="🔄 Sync All Assets" Style="{StaticResource SyncAllButtonStyle}" Click="SyncAllButton_Click" Margin="0,0,12,0"/>
+                <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}" Click="RefreshButton_Click"/>
+            </StackPanel>
+        </Border>
 
-        <!-- Separator -->
-        <Separator Grid.Row="2" Margin="32,0,32,16"/>
-
-        <!-- ScrollViewer + Asset Cards -->
-        <ScrollViewer Grid.Row="3" 
-                      HorizontalScrollBarVisibility="Auto" 
-                      VerticalScrollBarVisibility="Auto" 
-                      Background="Transparent"
-                      Margin="16">
+        <!-- Content -->
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="32,24,20,24" Background="{DynamicResource PrimaryBackground}">
             <ScrollViewer.Resources>
                 <Style TargetType="ScrollBar" BasedOn="{StaticResource FineHorizontalScrollBar}"/>
             </ScrollViewer.Resources>
@@ -124,11 +55,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="12" BorderBrush="#E0E0E0" BorderThickness="1" 
-                                Margin="8" Background="White" Width="360" Height="300">
-                            <Border.Effect>
-                                <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
-                            </Border.Effect>
+                        <Border CornerRadius="8" BorderBrush="{DynamicResource Border}" BorderThickness="1" 
+                                Margin="12" Background="{DynamicResource CardBackground}" Width="360" Height="300" Effect="{StaticResource DropShadowEffect}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="50"/>
@@ -196,23 +124,10 @@
                                 </ScrollViewer>
 
                                 <!-- Action Buttons -->
-                                <Border Grid.Row="2" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0">
-                                    <StackPanel Orientation="Horizontal" 
-                                                HorizontalAlignment="Center" 
-                                                VerticalAlignment="Center" 
-                                                Margin="8">
-                                        <Button Content="Sync" 
-                                                Style="{StaticResource SyncButtonStyle}"
-                                                Tag="{Binding}"
-                                                Click="SyncAssetButton_Click"
-                                                IsEnabled="{Binding IsSyncEnabled, TargetNullValue=True}"
-                                                MinWidth="80"/>
-                                        
-                                        <Button Content="Remove" 
-                                                Style="{StaticResource RemoveButtonStyle}"
-                                                Tag="{Binding}"
-                                                Click="RemoveAssetButton_Click"
-                                                MinWidth="80"/>
+                                <Border Grid.Row="2" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
+                                        <Button Content="Sync" Style="{StaticResource PrimaryButtonStyle}" Tag="{Binding}" Click="SyncAssetButton_Click" IsEnabled="{Binding IsSyncEnabled, TargetNullValue=True}" MinWidth="100"/>
+                                        <Button Content="Remove" Style="{StaticResource BaseButtonStyle}" Background="#E74C3C" Foreground="White" Tag="{Binding}" Click="RemoveAssetButton_Click" MinWidth="100" Margin="8,0,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>

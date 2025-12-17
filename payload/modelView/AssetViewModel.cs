@@ -35,6 +35,8 @@ namespace Front_essetrack.payload.modelView
         public string? ANumber { get; set; }
         public string? Client { get; set; }
 
+        public string? Inspector { get; set; }  
+
         public ObservableCollection<AssetFileViewModel> AssetFiles { get; set; } = new ObservableCollection<AssetFileViewModel>();
         public ObservableCollection<CommentViewModel> Comments { get; set; } = new ObservableCollection<CommentViewModel>();
 
@@ -150,22 +152,29 @@ namespace Front_essetrack.payload.modelView
 
     public class ReportViewModel
     {
-        public string Title { get; set; }
-        public string Type { get; set; }
-        public string Status { get; set; }
-        public string Job { get; set; }
-        public string AssignedJob { get; set; }
-        public string Inspector { get; set; }
-        public string Technical { get; set; }
-        public string Template { get; set; }
-        public string CadDesigner { get; set; }
+        public string? Title { get; set; }
+        public string? Type { get; set; }
+        public string? Status { get; set; }
+        public string? Job { get; set; }
+        public string? AssignedJob { get; set; }
+        public string? Inspector { get; set; }
+        public string? Technical { get; set; }
+        public string? Template { get; set; }
+        public string? CadDesigner { get; set; }
+        // New: Executive summary text for PDF export
+        public string? ExecutiveSummary { get; set; }
+        
+        // Executive Summary individual text fields
+        public string? VisualExternalSummary { get; set; }
+        public string? NDESummary { get; set; }
+        public string? VisualInternalSummary { get; set; }
     }
 
     public class CommentViewModel
     {
-        public string Title { get; set; }
-        public string Text { get; set; }
-        public string Author { get; set; }
+        public string? Title { get; set; }
+        public string? Text { get; set; }
+        public string? Author { get; set; }
         public DateTime Date { get; set; }
     }
 

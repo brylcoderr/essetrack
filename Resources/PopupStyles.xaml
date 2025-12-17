@@ -2,8 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     
     <Style x:Key="PopupComboBoxStyle" TargetType="ComboBox">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#E2E8F0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -25,7 +26,7 @@
                                                 Margin="{TemplateBinding Padding}"/>
                                 <Path Grid.Column="1"
                                       Data="M7 10L12 15L17 10"
-                                      Fill="#64748B"
+                                      Fill="{DynamicResource SecondaryForeground}"
                                       Width="12"
                                       Height="12"
                                       Margin="8,0,12,0"
@@ -35,10 +36,13 @@
                         <Popup IsOpen="{TemplateBinding IsDropDownOpen}"
                                Placement="Bottom"
                                Width="{TemplateBinding ActualWidth}">
-                            <Border Background="White"
-                                    BorderBrush="#E2E8F0"
+                            <Border Background="{DynamicResource CardBackground}"
+                                    BorderBrush="{DynamicResource Border}"
                                     BorderThickness="1"
                                     CornerRadius="6">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#2411271E" BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="1"/>
+                                </Border.Effect>
                                 <ScrollViewer MaxHeight="200">
                                     <ItemsPresenter/>
                                 </ScrollViewer>

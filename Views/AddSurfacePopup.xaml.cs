@@ -58,7 +58,7 @@ namespace Front_essetrack.Views
 
                                 if (apiResponse.data == null || !apiResponse.data.Any())
                                 {
-                                    MessageBox.Show($"No Areas found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine($"No Areas found. Server message: {apiResponse.message}");
                                     return;
                                 }
 
@@ -84,7 +84,7 @@ namespace Front_essetrack.Views
                     catch (Exception ex)
                     {
                         System.Diagnostics.Debug.WriteLine($"[LoadAreas][Online] Exception: {ex}");
-                        MessageBox.Show($"Failed to load Areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        System.Diagnostics.Debug.WriteLine($"Failed to load Areas: {ex.Message}");
                         LoadAreasFromCache();
                     }
                 }
@@ -96,7 +96,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadAreas][General] Exception: {ex}");
-                MessageBox.Show($"Unexpected error in LoadAreas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Unexpected error in LoadAreas: {ex.Message}");
             }
         }
 
@@ -134,7 +134,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadAreasFromCache] Exception: {ex}");
-                MessageBox.Show($"Error loading cached areas: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading cached areas: {ex.Message}");
             }
         }
 
@@ -212,20 +212,26 @@ namespace Front_essetrack.Views
 
             if (selectedItem == null || string.IsNullOrWhiteSpace(surfaceName) || selectedItem.IsEnabled == false)
             {
-                MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please fill in all required fields");
                 return;
             }
 
-            string selectedAreaName = selectedItem.Content.ToString();
+            string selectedAreaName = selectedItem.Content?.ToString() ?? "";
+            if (string.IsNullOrWhiteSpace(selectedAreaName))
+            {
+                System.Diagnostics.Debug.WriteLine("Area name is empty");
+                return;
+            }
 
             // Find the area in the list based on the selected name
             var area = this.areaData.FirstOrDefault(a => a.area_title == selectedAreaName);
 
             if (area == null)
             {
-                MessageBox.Show("Selected area not found in the loaded area list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Selected area not found in the loaded area list.");
                 return;
             }
+
 
             // Create new surface with proper initialization
             var surface = new Surface
@@ -236,6 +242,10 @@ namespace Front_essetrack.Views
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now
             };
+
+            // Append to unified offline file (always, regardless of online/offline)
+            var logData = $"Area: {area.area_title}\nSurface Name: {surfaceName}";
+            Front_essetrack.Services.UnifiedOfflineLogger.AppendData("Surface", logData);
 
             if (NetworkService.Instance.IsConnectedToInternet())
             {
@@ -309,7 +319,7 @@ namespace Front_essetrack.Views
                     Properties.Settings.Default.CachedSurfacesAdded = jsonDataAdded;
                     Properties.Settings.Default.Save();
                     
-                    MessageBox.Show($"Surface saved to pending cache for sync when online", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine($"Surface saved to pending cache for sync when online");
 
                     // Update the main cache with the new surface
                     UpdateMainCacheWithNewSurface(surface, area.area_title);
@@ -320,7 +330,7 @@ namespace Front_essetrack.Views
                 catch (Exception ex)
                 {
                     System.Diagnostics.Debug.WriteLine($"[OnAddClick][Offline] Exception: {ex}");
-                    MessageBox.Show($"Failed to save surface in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to save surface in offline mode: {ex.Message}");
                 }
             }
         }
@@ -387,25 +397,25 @@ namespace Front_essetrack.Views
                                 dynamic jsonResponse = JsonConvert.DeserializeObject(json);
                                 if (jsonResponse != null && jsonResponse.status == 0)
                                 {
-                                    MessageBox.Show("Surface added successfully to the server!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine("Surface added successfully to the server!");
                                     return true;
                                 }
                                 else if (jsonResponse != null && jsonResponse.message != null)
                                 {
-                                    MessageBox.Show($"Server message: {jsonResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                    System.Diagnostics.Debug.WriteLine($"Server message: {jsonResponse.message}");
                                     return false;
                                 }
                             }
                             catch (Exception parseEx)
                             {
                                 System.Diagnostics.Debug.WriteLine($"[AddSurfaceToServerAsync] Parse error: {parseEx}");
-                                MessageBox.Show("Surface added but response parsing failed", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine("Surface added but response parsing failed");
                                 return true;
                             }
                         }
                         else
                         {
-                            MessageBox.Show($"Failed to add Surface. Status: {response.StatusCode}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Failed to add Surface. Status: {response.StatusCode}");
                             return false;
                         }
                     }
@@ -413,7 +423,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to add Surface to the server: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to add Surface to the server: {ex.Message}");
                 return false;
             }
 

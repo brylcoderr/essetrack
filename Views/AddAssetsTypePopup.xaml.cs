@@ -1,4 +1,4 @@
-﻿using Front_essetrack.Models;
+using Front_essetrack.Models;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,7 +27,7 @@ namespace Front_essetrack.Views
         {
             if (string.IsNullOrWhiteSpace(TitleTextBox.Text))
             {
-                MessageBox.Show("Please enter a title for the asset type.", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please enter a title for the asset type.");
                 return;
             }
 
@@ -38,3 +38,4 @@ namespace Front_essetrack.Views
         }
     }
 }
+

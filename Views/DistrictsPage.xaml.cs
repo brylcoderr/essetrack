@@ -95,8 +95,8 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadData] Exception: {ex}");
-                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                
+                System.Diagnostics.Debug.WriteLine($"Failed to load data: {ex.Message}");
+
                 // Fallback to cache if server load fails
                 LoadDataFromCache();
             }
@@ -236,7 +236,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SaveDataToCache] Exception: {ex}");
-                MessageBox.Show($"Failed to save districts to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to save districts to cache: {ex.Message}");
             }
         }
 
@@ -264,7 +264,7 @@ namespace Front_essetrack.Views
                 catch (Exception ex)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadDataFromCache] Exception: {ex}");
-                    MessageBox.Show($"Failed to load cached districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to load cached districts: {ex.Message}");
                 }
             }
             else

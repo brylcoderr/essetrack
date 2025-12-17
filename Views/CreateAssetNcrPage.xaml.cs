@@ -93,14 +93,14 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Could not load image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Could not load image: {ex.Message}");
             }
         }
 
         private void CreateNcrButton_Click(object sender, RoutedEventArgs e)
         {
             // Logic to save the NCR
-            MessageBox.Show("NCR Created (simulation).");
+            System.Diagnostics.Debug.WriteLine("NCR Created (simulation).");
             if (NavigationService.CanGoBack)
             {
                 NavigationService.GoBack();
@@ -110,7 +110,7 @@ namespace Front_essetrack.Views
         private void CreateAndAddAnotherButton_Click(object sender, RoutedEventArgs e)
         {
             // Logic to save the NCR
-            MessageBox.Show("NCR Created (simulation). Clearing form.");
+            System.Diagnostics.Debug.WriteLine("NCR Created (simulation). Clearing form.");
             // Clear the form to add another
             TitleTextBox.Text = string.Empty;
             NoteTextBox.Text = string.Empty;

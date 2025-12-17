@@ -10,14 +10,14 @@
                 <ControlTemplate TargetType="ScrollBar">
                     <Grid>
                         <Border x:Name="PART_Track" 
-                                Background="#F1F5F9"
+                                Background="{DynamicResource SecondaryBackground}"
                                 CornerRadius="4"/>
                         <Track x:Name="PART_Track2" IsDirectionReversed="True">
                             <Track.Thumb>
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="#CBD5E1"
+                                            <Border Background="{DynamicResource BorderStrong}"
                                                     CornerRadius="4"/>
                                         </ControlTemplate>
                                     </Thumb.Template>
@@ -73,7 +73,7 @@
 
     <!-- Style pour les barres de défilement -->
     <Style x:Key="ScrollBarStyle" TargetType="ScrollBar">
-        <Setter Property="Background" Value="#F1F5F9"/>
+        <Setter Property="Background" Value="{DynamicResource SecondaryBackground}"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Width" Value="8"/>

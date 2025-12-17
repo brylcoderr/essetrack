@@ -81,7 +81,7 @@ namespace Front_essetrack.Views.Shared
             else
             {
                 message = $"Failed to sync {itemType} '{itemTitle}' {locationText} ✗";
-                avatarSource = "/Front_essetrack;component/Assets/failed.png";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/failed.png";
             }
             
             var notification = new NotificationItem(
@@ -135,7 +135,7 @@ namespace Front_essetrack.Views.Shared
             else
             {
                 message = $"Failed to sync Area '{areaTitle}'{districtInfo} ✗{extraInfo}";
-                avatarSource = "/Front_essetrack;component/Assets/failed.png";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/failed.png";
             }
             
             var notification = new NotificationItem(
@@ -210,7 +210,7 @@ namespace Front_essetrack.Views.Shared
             else
             {
                 message = $"Failed to sync all {totalCount} {pluralItemType} ✗";
-                avatarSource = "/Front_essetrack;component/Assets/failed.png";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/failed.png";
             }
             
             var notification = new NotificationItem(
@@ -255,7 +255,7 @@ namespace Front_essetrack.Views.Shared
                 "Area Sync Error",
                 $"Area '{areaTitle}'{districtInfo} sync failed: {errorMessage}",
                 "Just now",
-                "/Front_essetrack;component/Assets/failed.png",
+                "pack://application:,,,/Front_essetrack;component/Assets/failed.png",
                 false
             );
             
@@ -283,7 +283,7 @@ namespace Front_essetrack.Views.Shared
             else
             {
                 message = $"Failed to sync Asset '{equipmentId}'{clientInfo} ✗";
-                avatarSource = "/Front_essetrack;component/Assets/failed.png";
+                avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/failed.png";
             }
             
             var notification = new NotificationItem(
@@ -381,13 +381,11 @@ namespace Front_essetrack.Views.Shared
         message = $"District '{districtTitle}'{clientInfo} synced successfully ✓{extraInfo}";
         avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/success.png";
     }
-    else
-    {
-        message = $"Failed to sync District '{districtTitle}'{clientInfo} ✗{extraInfo}";
-        avatarSource = "/Front_essetrack;component/Assets/failed.png";
-    }
-    
-    var notification = new NotificationItem(
+        else
+        {
+            message = $"Failed to sync District '{districtTitle}'{clientInfo} ✗{extraInfo}";
+            avatarSource = "pack://application:,,,/Front_essetrack;component/Assets/failed.png";
+        }    var notification = new NotificationItem(
         isSuccess ? "District Sync Success" : "District Sync Failed",
         message,
         timeAgo,
@@ -441,7 +439,7 @@ public void AddDistrictSyncErrorNotification(string districtTitle, string client
         "District Sync Error",
         $"District '{districtTitle}'{clientInfo} sync failed: {errorMessage}",
         "Just now",
-        "/Front_essetrack;component/Assets/failed.png",
+        "pack://application:,,,/Front_essetrack;component/Assets/failed.png",
         false
     );
     

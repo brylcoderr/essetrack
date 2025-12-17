@@ -1,4 +1,4 @@
-﻿using Front_essetrack.Models;
+using Front_essetrack.Models;
 using Front_essetrack.payload;
 using Front_essetrack.payload.api;
 using Front_essetrack.payload.modelView;
@@ -24,7 +24,7 @@ namespace Front_essetrack.Views
         private int _pageSize = 10;
         private int _totalPages = 1;
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
 
         public ObservableCollection<SurfaceViewModel> DisplayedSurfaces { get; set; }
         public ObservableCollection<PaginationNumber> PaginationNumbers { get; set; }
@@ -32,36 +32,36 @@ namespace Front_essetrack.Views
         public ObservableCollection<string> AreaNames { get; set; }
 
         private string _searchText;
-        public string SearchText 
-        { 
-            get => _searchText; 
-            set 
-            { 
-                _searchText = value; 
-                OnFilterChanged(); 
-            } 
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                _searchText = value;
+                OnFilterChanged();
+            }
         }
 
         private string _selectedAreaName;
-        public string SelectedAreaName 
-        { 
-            get => _selectedAreaName; 
-            set 
-            { 
-                _selectedAreaName = value; 
-                OnFilterChanged(); 
-            } 
+        public string SelectedAreaName
+        {
+            get => _selectedAreaName;
+            set
+            {
+                _selectedAreaName = value;
+                OnFilterChanged();
+            }
         }
 
         private bool _isAllSelected;
-        public bool IsAllSelected 
-        { 
-            get => _isAllSelected; 
-            set 
-            { 
-                _isAllSelected = value; 
-                SelectAll(value); 
-            } 
+        public bool IsAllSelected
+        {
+            get => _isAllSelected;
+            set
+            {
+                _isAllSelected = value;
+                SelectAll(value);
+            }
         }
 
         public SurfacesPage()
@@ -81,10 +81,20 @@ namespace Front_essetrack.Views
         {
             try
             {
-                if (NetworkService.Instance.IsConnectedToInternet())
+                bool isConnected = NetworkService.Instance.IsConnectedToInternet();
+
+                // Append decision to app_debug.log so published EXE shows which path was taken
+                try
+                {
+                    string logPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "app_debug.log");
+                    System.IO.File.AppendAllText(logPath, $"[LoadSurfacesAsync] IsConnectedToInternet: {isConnected}" + System.Environment.NewLine);
+                }
+                catch { }
+
+                if (isConnected)
                 {
                     await LoadSurfacesFromServer();
-                    
+
                     // After loading from server, check if there are pending offline surfaces
                     await SyncPendingOfflineSurfaces();
                 }
@@ -96,8 +106,8 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadSurfacesAsync] Exception: {ex}");
-                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                
+                System.Diagnostics.Debug.WriteLine($"Failed to load data: {ex.Message}");
+
                 // Fallback to cache if server load fails
                 LoadSurfacesFromCache();
             }
@@ -112,17 +122,51 @@ namespace Front_essetrack.Views
             {
                 using (HttpClient client = new HttpClient())
                 {
+                    try
+                    {
+                        string sample = token != null && token.Length > 8 ? token.Substring(0, 8) + "..." : token ?? "null";
+                        System.Diagnostics.Trace.WriteLine($"[HTTP] LoadSurfacesFromServer - token present: {(!string.IsNullOrEmpty(token))}, length={token?.Length ?? 0}, sample={sample}");
+                        string logPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "app_debug.log");
+                        System.IO.File.AppendAllText(logPath, $"[HTTP] LoadSurfacesFromServer - token present: {(!string.IsNullOrEmpty(token))}, length={token?.Length ?? 0}, sample={sample}" + System.Environment.NewLine);
+                    }
+                    catch { }
+
                     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    
+
                     using (var form = new MultipartFormDataContent())
                     {
                         form.Add(new StringContent("getAllSurfaces"), "action");
-                        
+
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
-                        response.EnsureSuccessStatusCode();
-                        
-                        string json = await response.Content.ReadAsStringAsync();
-                        var apiResponse = JsonConvert.DeserializeObject<SurfaceApiResponse>(json);
+
+                        string responseBody = await response.Content.ReadAsStringAsync();
+                        // Log response details to app_debug.log to help diagnose published EXE behavior
+                        try
+                        {
+                            var sb = new System.Text.StringBuilder();
+                            sb.AppendLine($"[LoadSurfacesFromServer] HTTP Status: {(int)response.StatusCode} ({response.ReasonPhrase})");
+                            sb.AppendLine($"[LoadSurfacesFromServer] Response body length: {responseBody?.Length ?? 0}");
+                            string logPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "app_debug.log");
+                            System.IO.File.AppendAllText(logPath, sb.ToString() + System.Environment.NewLine);
+                        }
+                        catch { /* swallow logging errors */ }
+
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[LoadSurfacesFromServer] Non-success status: {(int)response.StatusCode}");
+                            // Attempt to save server response for debugging
+                            try
+                            {
+                                string dbgPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "surfaces_response.json");
+                                System.IO.File.WriteAllText(dbgPath, responseBody ?? "");
+                            }
+                            catch { }
+
+                            LoadSurfacesFromCache();
+                            return;
+                        }
+
+                        var apiResponse = JsonConvert.DeserializeObject<SurfaceApiResponse>(responseBody);
 
                         if (apiResponse?.data != null)
                         {
@@ -140,7 +184,7 @@ namespace Front_essetrack.Views
                         }
                         else
                         {
-                            System.Diagnostics.Debug.WriteLine("[LoadSurfacesFromServer] No data returned from API");
+                            System.Diagnostics.Debug.WriteLine("[LoadSurfacesFromServer] No data returned from API (data==null)");
                             LoadSurfacesFromCache();
                         }
                     }
@@ -171,9 +215,9 @@ namespace Front_essetrack.Views
                 foreach (var pendingSurface in pendingSurfaces)
                 {
                     // Check if this surface exists in the loaded data
-                    bool exists = _allSurfaces.Any(s => 
+                    bool exists = _allSurfaces.Any(s =>
                         s.SurfaceName?.Equals(pendingSurface.SurfaceName, StringComparison.OrdinalIgnoreCase) == true);
-                    
+
                     if (!exists)
                     {
                         // Add the pending surface to the display
@@ -184,7 +228,7 @@ namespace Front_essetrack.Views
                             AreaName = areaName,
                             IsSelected = false
                         });
-                        
+
                         System.Diagnostics.Debug.WriteLine($"[SyncPendingOfflineSurfaces] Added pending surface to display: {pendingSurface.SurfaceName}");
                     }
                 }
@@ -214,7 +258,7 @@ namespace Front_essetrack.Views
                     if (!string.IsNullOrEmpty(cachedSurfacesJson))
                     {
                         var cachedSurfaces = JsonConvert.DeserializeObject<List<SurfaceViewModel>>(cachedSurfacesJson);
-                        var matchedSurface = cachedSurfaces?.FirstOrDefault(s => 
+                        var matchedSurface = cachedSurfaces?.FirstOrDefault(s =>
                             s.SurfaceName?.Equals(surface.SurfaceName, StringComparison.OrdinalIgnoreCase) == true);
                         if (matchedSurface != null && !string.IsNullOrEmpty(matchedSurface.AreaName))
                         {
@@ -227,7 +271,7 @@ namespace Front_essetrack.Views
             {
                 System.Diagnostics.Debug.WriteLine($"[GetAreaNameForSurface] Exception: {ex}");
             }
-            
+
             return "Unknown Area";
         }
 
@@ -238,13 +282,13 @@ namespace Front_essetrack.Views
                 string jsonData = JsonConvert.SerializeObject(surfaces);
                 Properties.Settings.Default.CachedSurfaces = jsonData;
                 Properties.Settings.Default.Save();
-                
+
                 System.Diagnostics.Debug.WriteLine($"[SaveSurfacesToCache] Saved {surfaces.Count} surfaces to cache");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[SaveSurfacesToCache] Exception: {ex}");
-                MessageBox.Show($"Failed to save Surfaces to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"[SaveSurfacesToCacheAsync] Exception: {ex}");
+                System.Diagnostics.Debug.WriteLine($"Failed to save Surfaces to cache: {ex.Message}");
             }
         }
 
@@ -259,20 +303,20 @@ namespace Front_essetrack.Views
                     if (cachedSurfaces != null)
                     {
                         _allSurfaces = cachedSurfaces;
-                        
+
                         // Also check for pending offline surfaces
                         MergePendingOfflineSurfaces();
-                        
+
                         PopulateFilters();
                         UpdateSurfacesList();
-                        
+
                         System.Diagnostics.Debug.WriteLine($"[LoadSurfacesFromCache] Loaded {_allSurfaces.Count} surfaces from cache");
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[LoadSurfacesFromCache] Exception: {ex}");
-                    MessageBox.Show($"Failed to load cached Surfaces: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"[LoadSurfacesFromCache] JSON Error: {ex}");
+                    System.Diagnostics.Debug.WriteLine($"Failed to load cached Surfaces: {ex.Message}");
                 }
             }
             else
@@ -296,9 +340,9 @@ namespace Front_essetrack.Views
                 foreach (var pendingSurface in pendingSurfaces)
                 {
                     // Check if this surface already exists
-                    bool exists = _allSurfaces.Any(s => 
+                    bool exists = _allSurfaces.Any(s =>
                         s.SurfaceName?.Equals(pendingSurface.SurfaceName, StringComparison.OrdinalIgnoreCase) == true);
-                    
+
                     if (!exists)
                     {
                         var areaName = GetAreaNameForSurface(pendingSurface);
@@ -308,7 +352,7 @@ namespace Front_essetrack.Views
                             AreaName = areaName,
                             IsSelected = false
                         });
-                        
+
                         System.Diagnostics.Debug.WriteLine($"[MergePendingOfflineSurfaces] Merged pending surface: {pendingSurface.SurfaceName}");
                     }
                 }
@@ -323,14 +367,14 @@ namespace Front_essetrack.Views
         {
             AreaNames.Clear();
             AreaNames.Add("All");
-            
+
             _allSurfaces.Where(s => !string.IsNullOrEmpty(s.AreaName))
                         .Select(s => s.AreaName)
                         .Distinct()
                         .OrderBy(a => a)
                         .ToList()
-                        .ForEach(a => AreaNames.Add(a));
-            
+                        .ForEach(a => AreaNames.Add(a ?? ""));
+
             SelectedAreaName = "All";
             OnPropertyChanged(nameof(AreaNames));
         }
@@ -390,8 +434,8 @@ namespace Front_essetrack.Views
         }
 
         private void OnFilterButtonClick(object sender, RoutedEventArgs e) => FilterPopup.IsOpen = !FilterPopup.IsOpen;
-        
-        private void OnSearchTextChanged(object sender, TextChangedEventArgs e) => SearchText = (sender as TextBox)?.Text;
+
+        private void OnSearchTextChanged(object sender, TextChangedEventArgs e) => SearchText = (sender as TextBox)?.Text ?? "";
 
         private void OnPageSizeChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -407,19 +451,19 @@ namespace Front_essetrack.Views
 
         private void OnPreviousPageClick(object sender, RoutedEventArgs e)
         {
-            if (_currentPage > 1) 
-            { 
-                _currentPage--; 
-                UpdateSurfacesList(); 
+            if (_currentPage > 1)
+            {
+                _currentPage--;
+                UpdateSurfacesList();
             }
         }
 
         private void OnNextPageClick(object sender, RoutedEventArgs e)
         {
-            if (_currentPage < _totalPages) 
-            { 
-                _currentPage++; 
-                UpdateSurfacesList(); 
+            if (_currentPage < _totalPages)
+            {
+                _currentPage++;
+                UpdateSurfacesList();
             }
         }
 

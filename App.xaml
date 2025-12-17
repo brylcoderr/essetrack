@@ -8,12 +8,13 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary>
+                    <!-- EsseTrack Soft Shadow Effect -->
                     <DropShadowEffect x:Key="MaterialDesignElevationShadow2"
-                                     BlurRadius="60"
-                                     ShadowDepth="0"
-                                     Direction="0"
-                                     Color="#1E293B"
-                                     Opacity="0.15"/>
+                                     BlurRadius="12"
+                                     ShadowDepth="2"
+                                     Direction="270"
+                                     Color="#1411271E"
+                                     Opacity="1"/>
 
                     <Style x:Key="MenuButton" TargetType="Button">
                         <Setter Property="Background" Value="Transparent"/>
@@ -33,7 +34,7 @@
                         </Setter>
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#F1F5F9"/>
+                                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -56,7 +57,7 @@
                         </Setter>
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#F1F5F9"/>
+                                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -89,7 +90,7 @@
                                                 <Path x:Name="Arrow" 
                                                       Grid.Column="1"
                                                       Data="M19 9l-7 7-7-7"
-                                                      Fill="#64748B"
+                                                      Fill="{DynamicResource SecondaryForeground}"
                                                       Width="16"
                                                       Height="16"
                                                       Stretch="Uniform"
@@ -117,7 +118,7 @@
                                             <Setter TargetName="ContentBorder" Property="Visibility" Value="Visible"/>
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="ExpanderHeader" Property="Background" Value="#F1F5F9"/>
+                                            <Setter TargetName="ExpanderHeader" Property="Background" Value="{DynamicResource HoverBackground}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -130,7 +131,7 @@
                         <Setter Property="BorderThickness" Value="0"/>
                         <Setter Property="Padding" Value="56,8,0,8"/>
                         <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                        <Setter Property="Foreground" Value="#64748B"/>
+                        <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
                         <Setter Property="FontSize" Value="14"/>
                         <Setter Property="Width" Value="250"/>
                         <Setter Property="Template">
@@ -145,7 +146,7 @@
                         </Setter>
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#F1F5F9"/>
+                                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -166,11 +167,12 @@
 
             <!-- Style pour le ProgressBar circulaire -->
             <Style x:Key="CircularProgressBar" TargetType="ProgressBar">
+                <Setter Property="Foreground" Value="{DynamicResource Primary}"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ProgressBar">
                             <Grid>
-                                <Ellipse Stroke="#E2E8F0" 
+                                <Ellipse Stroke="{DynamicResource Divider}" 
                                         StrokeThickness="8"/>
                                 <Path Stroke="{TemplateBinding Foreground}"
                                       StrokeThickness="8"
@@ -203,9 +205,9 @@
 
             <!-- Style par défaut pour ComboBox -->
             <Style TargetType="ComboBox">
-                <Setter Property="Background" Value="White"/>
-                <Setter Property="Foreground" Value="#1E293B"/>
-                <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                <Setter Property="Background" Value="{DynamicResource InputBackground}"/>
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Height" Value="40"/>
                 <Setter Property="Padding" Value="12,8"/>
@@ -237,7 +239,7 @@
                                                                     VerticalAlignment="Center"/>
                                                     <Path Grid.Column="1"
                                                           Data="M7 10l5 5 5-5z"
-                                                          Fill="#64748B"
+                                                          Fill="{DynamicResource SecondaryForeground}"
                                                           Width="12"
                                                           Height="12"
                                                           Margin="0,0,12,0"
@@ -262,11 +264,14 @@
                                           MinWidth="{TemplateBinding ActualWidth}"
                                           MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                         <Border x:Name="DropDownBorder"
-                                                Background="White"
-                                                BorderBrush="#E2E8F0"
+                                                Background="{DynamicResource CardBackground}"
+                                                BorderBrush="{DynamicResource Border}"
                                                 BorderThickness="1"
                                                 CornerRadius="6"
                                                 Margin="0,4,0,0">
+                                            <Border.Effect>
+                                                <DropShadowEffect Color="#2411271E" BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="1"/>
+                                            </Border.Effect>
                                             <ScrollViewer Margin="0,4">
                                                 <StackPanel IsItemsHost="True"/>
                                             </ScrollViewer>
@@ -281,8 +286,8 @@
 
             <!-- Style par défaut pour ComboBoxItem -->
             <Style TargetType="ComboBoxItem">
-                <Setter Property="Background" Value="White"/>
-                <Setter Property="Foreground" Value="#1E293B"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
                 <Setter Property="Padding" Value="12,8"/>
                 <Setter Property="Template">
                     <Setter.Value>
@@ -294,10 +299,10 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Border" Property="Background" Value="#F1F5F9"/>
+                                    <Setter TargetName="Border" Property="Background" Value="{DynamicResource HoverBackground}"/>
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Border" Property="Background" Value="#EBF5FF"/>
+                                    <Setter TargetName="Border" Property="Background" Value="{DynamicResource SelectedBackground}"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>

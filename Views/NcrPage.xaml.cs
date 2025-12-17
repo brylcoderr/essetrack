@@ -157,7 +157,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadNcrsAsync] Exception: {ex}");
-                MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load data: {ex.Message}");
                 
                 // Fallback to cache if server load fails
                 LoadNcrsFromCache();
@@ -373,7 +373,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SaveNcrsToCache] Exception: {ex}");
-                MessageBox.Show($"Failed to save NCRs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to save NCRs to cache: {ex.Message}");
             }
         }
 
@@ -400,7 +400,7 @@ namespace Front_essetrack.Views
                 catch (Exception ex)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadNcrsFromCache] Exception: {ex}");
-                    MessageBox.Show($"Failed to load cached NCRs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to load cached NCRs: {ex.Message}");
                 }
             }
             else
@@ -434,10 +434,14 @@ namespace Front_essetrack.Views
     }
 
             // Status filter
-            if (StatusFilter.SelectedItem is ComboBoxItem statusItem && statusItem.Content.ToString() != "—")
+            if (StatusFilter.SelectedItem is ComboBoxItem statusItem && statusItem.Content?.ToString() != "—")
             {
-                var status = statusItem.Content.ToString().ToLower();
-                filteredNcrs = filteredNcrs.Where(n => n.status.ToLower() == status).ToList();
+                string statusText = statusItem.Content?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(statusText))
+                {
+                    var status = statusText.ToLower();
+                    filteredNcrs = filteredNcrs.Where(n => n.status.ToLower() == status).ToList();
+                }
             }
 
             // Title filter
@@ -567,7 +571,7 @@ namespace Front_essetrack.Views
         {
             if (sender is Button button && button.Tag is Ncr ncr)
             {
-                MessageBox.Show($"Editing NCR: {ncr.Title}", "Edit NCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine($"Editing NCR: {ncr.Title}");
                 // Future navigation to an edit page can be implemented here.
             }
         }
@@ -576,11 +580,12 @@ namespace Front_essetrack.Views
         {
             if (sender is Button button && button.Tag is Ncr ncr)
             {
-                var result = MessageBox.Show($"Are you sure you want to delete NCR: {ncr.Title}?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Confirm delete: Are you sure you want to delete NCR: {ncr.Title}?");
+                var result = MessageBoxResult.No; // default: do not confirm (do not delete)
                 if (result == MessageBoxResult.Yes)
                 {
                     // Call your delete logic here, then refresh the list.
-                    MessageBox.Show($"NCR '{ncr.Title}' would be deleted.", "Delete NCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine($"NCR '{ncr.Title}' would be deleted.");
                     LoadNcrsAsync();
                 }
             }

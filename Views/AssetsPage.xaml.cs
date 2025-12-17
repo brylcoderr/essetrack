@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -141,7 +141,7 @@ private async void LoadData()
     catch (Exception ex)
     {
         System.Diagnostics.Debug.WriteLine($"[LoadData] Exception: {ex}");
-        MessageBox.Show($"Failed to load data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to load data: {ex.Message}");
         
         // Fallback to cache if server load fails
         LoadDatafromCache();
@@ -245,7 +245,7 @@ private void SaveDataToCache(ObservableCollection<AssetViewModel> assets)
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to save Assets to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to save Assets to cache: {ex.Message}");
     }
 }
 
@@ -275,7 +275,7 @@ private void LoadDatafromCache()
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LoadDatafromCache] Exception: {ex}");
-            MessageBox.Show($"Failed to load cached Assets: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine($"Failed to load cached Assets: {ex.Message}");
         }
     }
     else
@@ -354,7 +354,7 @@ private void LoadDatafromCache()
 //             _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(_allAssetViewModels);
 //             UpdatePaginatedAssetViewModels();
             
-//             MessageBox.Show($"Successfully synced {successfulSyncs.Count} cached assets to server", 
+//             System.Diagnostics.Debug.WriteLine($"Successfully synced {successfulSyncs.Count} cached assets to server", 
 //                           "Sync Complete", MessageBoxButton.OK, MessageBoxImage.Information);
 //         }
 //     }
@@ -635,7 +635,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
         private void PopulateFilterComboBoxes()
         {
             ClientFilter.Items.Clear();
-            ClientFilter.Items.Add(new ComboBoxItem { Content = "—" });
+            ClientFilter.Items.Add(new ComboBoxItem { Content = "�" });
             var clients = _allAssetViewModels.Select(a => a.Client).Where(c => !string.IsNullOrEmpty(c)).Distinct().OrderBy(c => c);
             foreach (var client in clients)
             {
@@ -643,7 +643,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
             }
 
             AssetTypeFilter.Items.Clear();
-            AssetTypeFilter.Items.Add(new ComboBoxItem { Content = "—" });
+            AssetTypeFilter.Items.Add(new ComboBoxItem { Content = "�" });
             var assetTypes = _allAssetViewModels.Select(a => a.AssetType).Where(t => !string.IsNullOrEmpty(t)).Distinct().OrderBy(t => t);
             foreach (var assetType in assetTypes)
             {
@@ -651,7 +651,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
             }
 
             FacilityFilter.Items.Clear();
-            FacilityFilter.Items.Add(new ComboBoxItem { Content = "—" });
+            FacilityFilter.Items.Add(new ComboBoxItem { Content = "�" });
             var facilities = _allAssetViewModels.Select(a => a.Facility).Where(f => !string.IsNullOrEmpty(f)).Distinct().OrderBy(f => f);
             foreach (var facility in facilities)
             {
@@ -659,7 +659,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
             }
 
             StatusFilter.Items.Clear();
-            StatusFilter.Items.Add(new ComboBoxItem { Content = "—" });
+            StatusFilter.Items.Add(new ComboBoxItem { Content = "�" });
             var statuses = _allAssetViewModels.Select(a => a.Status).Where(s => !string.IsNullOrEmpty(s)).Distinct().OrderBy(s => s);
             foreach (var status in statuses)
             {
@@ -667,7 +667,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
             }
 
             ServiceFilter.Items.Clear();
-            ServiceFilter.Items.Add(new ComboBoxItem { Content = "—" });
+            ServiceFilter.Items.Add(new ComboBoxItem { Content = "�" });
             var services = _allAssetViewModels.Select(a => a.Service).Where(sv => !string.IsNullOrEmpty(sv)).Distinct().OrderBy(sv => sv);
             foreach (var service in services)
             {
@@ -679,25 +679,35 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
         {
             var filteredAssets = _allAssetViewModels.AsEnumerable();
 
-            if (ClientFilter.SelectedItem is ComboBoxItem clientItem && clientItem.Content.ToString() != "—")
+            if (ClientFilter.SelectedItem is ComboBoxItem clientItem && clientItem.Content?.ToString() != "—")
             {
-                filteredAssets = filteredAssets.Where(a => a.Client == clientItem.Content.ToString());
+                string clientText = clientItem.Content?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(clientText))
+                    filteredAssets = filteredAssets.Where(a => a.Client == clientText);
             }
-            if (AssetTypeFilter.SelectedItem is ComboBoxItem assetTypeItem && assetTypeItem.Content.ToString() != "—")
+            if (AssetTypeFilter.SelectedItem is ComboBoxItem assetTypeItem && assetTypeItem.Content?.ToString() != "—")
             {
-                filteredAssets = filteredAssets.Where(a => a.AssetType == assetTypeItem.Content.ToString());
+                string assetTypeText = assetTypeItem.Content?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(assetTypeText))
+                    filteredAssets = filteredAssets.Where(a => a.AssetType == assetTypeText);
             }
-            if (FacilityFilter.SelectedItem is ComboBoxItem facilityItem && facilityItem.Content.ToString() != "—")
+            if (FacilityFilter.SelectedItem is ComboBoxItem facilityItem && facilityItem.Content?.ToString() != "—")
             {
-                filteredAssets = filteredAssets.Where(a => a.Facility == facilityItem.Content.ToString());
+                string facilityText = facilityItem.Content?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(facilityText))
+                    filteredAssets = filteredAssets.Where(a => a.Facility == facilityText);
             }
-            if (StatusFilter.SelectedItem is ComboBoxItem statusItem && statusItem.Content.ToString() != "—")
+            if (StatusFilter.SelectedItem is ComboBoxItem statusItem && statusItem.Content?.ToString() != "—")
             {
-                filteredAssets = filteredAssets.Where(a => a.Status == statusItem.Content.ToString());
+                string statusText = statusItem.Content?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(statusText))
+                    filteredAssets = filteredAssets.Where(a => a.Status == statusText);
             }
-            if (ServiceFilter.SelectedItem is ComboBoxItem serviceItem && serviceItem.Content.ToString() != "—")
+            if (ServiceFilter.SelectedItem is ComboBoxItem serviceItem && serviceItem.Content?.ToString() != "—")
             {
-                filteredAssets = filteredAssets.Where(a => a.Service == serviceItem.Content.ToString());
+                string serviceText = serviceItem.Content?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(serviceText))
+                    filteredAssets = filteredAssets.Where(a => a.Service == serviceText);
             }
 
             _filteredAssetViewModels = new ObservableCollection<AssetViewModel>(filteredAssets);
@@ -756,7 +766,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
 
         private void OnAddAssetClick(object sender, RoutedEventArgs e)
         {
-            // Reconstruire les listes à partir du tableau pour alimenter correctement le popup
+            // Reconstruire les listes � partir du tableau pour alimenter correctement le popup
             clientName = new ObservableCollection<ClientApi>(
                 _allAssetViewModels
                     .Where(a => !string.IsNullOrEmpty(a.Client))
@@ -773,8 +783,8 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
                     .Select(g => g.First())
             );
 
-            // Debug : afficher les surfaces trouvées
-            // MessageBox.Show("Surfaces trouvées : " + string.Join(", ", _surfaceName.Select(s => s.surface_name)));
+            // Debug : afficher les surfaces trouv�es
+            // System.Diagnostics.Debug.WriteLine("Surfaces trouv�es : " + string.Join(", ", _surfaceName.Select(s => s.surface_name)));
 
             _assetTypeTitle = new ObservableCollection<AssetTypeApi>(
                 _allAssetViewModels
@@ -796,7 +806,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
 
                 if (assetExists)
                 {
-                    MessageBox.Show($"An asset with Equipment ID '{asset.EquipmentId}' already exists. Equipment IDs must be unique.", "Duplicate Asset", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Diagnostics.Debug.WriteLine($"An asset with Equipment ID '{asset.EquipmentId}' already exists. Equipment IDs must be unique.");
                     return;
                 }
 
@@ -807,12 +817,12 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
 
                 if (clientAssetExists)
                 {
-                    MessageBox.Show($"Client '{asset.Client}' already has an asset with Equipment ID '{asset.EquipmentId}'.", "Duplicate Asset for Client", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Diagnostics.Debug.WriteLine($"Client '{asset.Client}' already has an asset with Equipment ID '{asset.EquipmentId}'.");
                     return;
                 }
 
                 _allAssetViewModels.Insert(0, asset);
-                // Mise à jour dynamique de la liste filtrée et pagination
+                // Mise � jour dynamique de la liste filtr�e et pagination
                 ApplyFilters();
                 PopupContainer.Visibility = Visibility.Collapsed;
             };
@@ -876,7 +886,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
         {
             if (sender is Button button && button.DataContext is PaginationNumber page)
             {
-                if (page.Number == -1) return; // Ignore les séparateurs '...'
+                if (page.Number == -1) return; // Ignore les s�parateurs '...'
                 _currentPage = page.Number;
                 UpdatePaginatedAssetViewModels();
             }
@@ -890,7 +900,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
 
                 int newPageSize = _pageSize;
                 int.TryParse(contentValue, out newPageSize);
-                // Toujours réinitialiser la page et rafraîchir, même si la valeur ne change pas
+                // Toujours r�initialiser la page et rafra�chir, m�me si la valeur ne change pas
                 _pageSize = newPageSize;
                 _currentPage = 1;
                 UpdatePaginatedAssetViewModels();
@@ -1002,7 +1012,7 @@ private async Task<bool> AddAssetToServerAsync(Asset asset)
         {
             if (AssetsGrid.SelectedItem is AssetViewModel selectedAsset)
             {
-                // MessageBox.Show($"Navigating to asset with Id: {selectedAsset.Id}", "Debug", MessageBoxButton.OK, MessageBoxImage.Information);
+                // System.Diagnostics.Debug.WriteLine($"Navigating to asset with Id: {selectedAsset.Id}");
                 var detailsPage = new AssetPageDetails(selectedAsset);
                 NavigationService?.Navigate(detailsPage);
             }

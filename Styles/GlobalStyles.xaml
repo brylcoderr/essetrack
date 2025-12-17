@@ -7,6 +7,8 @@
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Margin" Value="8"/>
         <Setter Property="Padding" Value="24"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}" 
                          Value="1200">
@@ -50,6 +52,24 @@
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="FontSize" Value="14"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}"
+                            CornerRadius="6">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Sub Menu Button Style -->
@@ -59,6 +79,24 @@
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="FontSize" Value="14"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}"
+                            CornerRadius="6">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryForeground}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Menu Expander Style -->
@@ -67,13 +105,14 @@
         <Setter Property="Padding" Value="16,12"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
         <Setter Property="FontSize" Value="14"/>
+        <Setter Property="BorderThickness" Value="0"/>
     </Style>
 
-    <!-- Card Shadow Effect -->
+    <!-- Card Shadow Effect (EsseTrack Soft Shadow) -->
     <DropShadowEffect x:Key="MaterialDesignElevationShadow2"
-                      BlurRadius="8"
-                      ShadowDepth="1"
+                      BlurRadius="12"
+                      ShadowDepth="2"
                       Direction="270"
-                      Color="#1E293B"
-                      Opacity="0.15"/>
+                      Color="#1411271E"
+                      Opacity="1"/>
 </ResourceDictionary> 

@@ -27,7 +27,7 @@ namespace Front_essetrack.Views
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Informations détaillées sur ce job", "À propos", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Diagnostics.Debug.WriteLine("Informations détaillées sur ce job");
         }
     }
 }

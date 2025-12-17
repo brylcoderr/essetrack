@@ -1,4 +1,4 @@
-﻿using Front_essetrack.payload.api;
+using Front_essetrack.payload.api;
 using Front_essetrack.payload.modelView;
 using Newtonsoft.Json;
 using System;
@@ -57,7 +57,7 @@ namespace Front_essetrack.Views
 
                             using (var form = new MultipartFormDataContent())
                             {
-                                form.Add(new StringContent("getAllDistricts"), "action");
+                                form.Add(new StringContent("getAllDistricts"));
 
                                 HttpResponseMessage response = await client.PostAsync(apiUrl, form);
                                 response.EnsureSuccessStatusCode();
@@ -67,7 +67,7 @@ namespace Front_essetrack.Views
 
                                 if (apiResponse.data == null || !apiResponse.data.Any())
                                 {
-                                    MessageBox.Show($"No Districts found. Server message: {apiResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine($"No Districts found. Server message: {apiResponse.message}");
                                     return;
                                 }
 
@@ -93,7 +93,7 @@ namespace Front_essetrack.Views
                     catch (Exception ex)
                     {
                         System.Diagnostics.Debug.WriteLine($"[LoadDistricts][Online] Exception: {ex}");
-                        MessageBox.Show($"Failed to load Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        System.Diagnostics.Debug.WriteLine($"Failed to load Districts: {ex.Message}");
                         LoadDistrictsFromCache();
                     }
                 }
@@ -105,7 +105,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadDistricts][General] Exception: {ex}");
-                MessageBox.Show($"Unexpected error in LoadDistricts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Unexpected error in LoadDistricts: {ex.Message}");
             }
         }
 
@@ -149,7 +149,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[LoadDistrictsFromCache] Exception: {ex}");
-                MessageBox.Show($"Failed to load cached Districts: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load cached Districts: {ex.Message}");
             }
         }
 
@@ -211,20 +211,26 @@ namespace Front_essetrack.Views
 
             if (selectedItem == null || string.IsNullOrWhiteSpace(areaName) || selectedItem.IsEnabled == false)
             {
-                MessageBox.Show("Please fill in all required fields", "Validation Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("Please fill in all required fields");
                 return;
             }
 
-            string selectedDistrictName = selectedItem.Content.ToString();
+            string selectedDistrictName = selectedItem.Content?.ToString() ?? "";
+            if (string.IsNullOrWhiteSpace(selectedDistrictName))
+            {
+                System.Diagnostics.Debug.WriteLine("District name is empty");
+                return;
+            }
 
             // Find the district in the list based on the selected name
             var district = this.districtData.FirstOrDefault(c => c.title == selectedDistrictName);
 
             if (district == null)
             {
-                MessageBox.Show("Selected district not found in the loaded district list.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine("Selected district not found in the loaded district list.");
                 return;
             }
+
 
             // Create new area
             var area = new Area
@@ -234,6 +240,10 @@ namespace Front_essetrack.Views
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now
             };
+
+            // Append to unified offline file (always, regardless of online/offline)
+            var logData = $"District: {district.title}\nArea Name: {areaName}";
+            Front_essetrack.Services.UnifiedOfflineLogger.AppendData("Area", logData);
 
             if (NetworkService.Instance.IsConnectedToInternet())
             {
@@ -274,7 +284,7 @@ namespace Front_essetrack.Views
                     Properties.Settings.Default.CachedAreasAdded = jsonDataAdded;
                     Properties.Settings.Default.Save();
                     
-                    MessageBox.Show($"Area saved to pending cache for sync when online", "Offline Mode", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine($"Area saved to pending cache for sync when online");
 
                     // Update the main cache with the new area
                     UpdateMainCacheWithNewArea(area, district.title);
@@ -284,7 +294,7 @@ namespace Front_essetrack.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to save area in offline mode: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Failed to save area in offline mode: {ex.Message}");
                 }
             }
         }
@@ -359,12 +369,12 @@ namespace Front_essetrack.Views
 
                     using (var form = new MultipartFormDataContent())
                     {
-                        form.Add(new StringContent("add_area"), "action");
-                        form.Add(new StringContent(areaName), "title");
+                        form.Add(new StringContent("add_area"));
+                        form.Add(new StringContent(areaName));
                         
                         if (districtId.HasValue)
                         {
-                            form.Add(new StringContent(districtId.Value.ToString()), "district_id");
+                            form.Add(new StringContent(districtId.Value.ToString()));
                         }
 
                         HttpResponseMessage response = await client.PostAsync(apiUrl, form);
@@ -379,25 +389,25 @@ namespace Front_essetrack.Views
                                 dynamic jsonResponse = JsonConvert.DeserializeObject(json);
                                 if (jsonResponse != null && jsonResponse.status == 0)
                                 {
-                                    MessageBox.Show("Area added successfully to the server!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine("Area added successfully to the server!");
                                     return true;
                                 }
                                 else if (jsonResponse != null && jsonResponse.message != null)
                                 {
-                                    MessageBox.Show($"Server message: {jsonResponse.message}", "Info", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                    System.Diagnostics.Debug.WriteLine($"Server message: {jsonResponse.message}");
                                     return false;
                                 }
                             }
                             catch (Exception parseEx)
                             {
                                 System.Diagnostics.Debug.WriteLine($"[AddAreaToServerAsync] Parse error: {parseEx}");
-                                MessageBox.Show("Area added but response parsing failed", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                System.Diagnostics.Debug.WriteLine("Area added but response parsing failed");
                                 return true;
                             }
                         }
                         else
                         {
-                            MessageBox.Show($"Failed to add Area. Status: {response.StatusCode}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Failed to add Area. Status: {response.StatusCode}");
                             return false;
                         }
                     }
@@ -405,7 +415,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to add Area to the server: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to add Area to the server: {ex.Message}");
                 return false;
             }
 
@@ -424,7 +434,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error adding area to db: {ex.InnerException}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error adding area to db: {ex.InnerException}");
             }
         }
     }

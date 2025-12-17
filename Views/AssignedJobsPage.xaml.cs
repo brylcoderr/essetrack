@@ -108,7 +108,7 @@ private async void LoadData()
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to load Assigned Jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to load Assigned Jobs: {ex.Message}");
     }
 }
 
@@ -122,7 +122,7 @@ private void SaveDataToCache(List<AssignedJobViewModel> jobs)
     }
     catch (Exception ex)
     {
-        MessageBox.Show($"Failed to save Assigned Jobs to cache: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        System.Diagnostics.Debug.WriteLine($"Failed to save Assigned Jobs to cache: {ex.Message}");
     }
 }
 
@@ -143,7 +143,7 @@ private void LoadDataFromCache()
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to load cached Assigned Jobs: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Diagnostics.Debug.WriteLine($"Failed to load cached Assigned Jobs: {ex.Message}");
         }
     }
 }

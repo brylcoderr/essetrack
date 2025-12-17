@@ -83,8 +83,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading assets: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading assets: {ex.Message}");
             }
         }
         
@@ -358,8 +357,7 @@ namespace Front_essetrack.Views
             }
             catch (HttpRequestException httpEx)
             {
-                MessageBox.Show($"Network error loading assets: {httpEx.Message}\n\nTrying to load from cache...", "Network Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Network error loading assets: {httpEx.Message}\n\nTrying to load from cache...");
                 
                 // Fallback to cache when network fails
                 var cachedAssets = LoadAssetsFromCache();
@@ -372,8 +370,7 @@ namespace Front_essetrack.Views
             }
             catch (JsonException jsonEx)
             {
-                MessageBox.Show($"Error parsing assets data: {jsonEx.Message}\n\nThis usually means the API response format is different than expected.\n\nTrying to load from cache...", "Data Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error parsing assets data: {jsonEx.Message}\n\nThis usually means the API response format is different than expected.\n\nTrying to load from cache...");
                 
                 // Fallback to cache when parsing fails
                 var cachedAssets = LoadAssetsFromCache();
@@ -386,8 +383,7 @@ namespace Front_essetrack.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading job assets: {ex.Message}\n\nTrying to load from cache...", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Error loading job assets: {ex.Message}\n\nTrying to load from cache...");
                 
                 // Fallback to cache for any other errors
                 var cachedAssets = LoadAssetsFromCache();

@@ -13,7 +13,7 @@
         <!-- Converter for online/offline status -->
         <converters:BooleanToColorConverter x:Key="BooleanToColorConverter" 
                                           OnlineColor="#22C55E"
-                                          OfflineColor="#94A3B8"/>
+                                          OfflineColor="#EF4444"/>
 
         <!-- Converter pour les nuages (online/offline) -->
         <converters:BooleanToColorConverter x:Key="CloudColorConverter" 
@@ -28,19 +28,34 @@
         <Style x:Key="MenuButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="24,12"/>
+            <Setter Property="Padding" Value="12,10"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Width" Value="240"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}"
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Margin="12,4"
+                                Padding="8,4">
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                             VerticalAlignment="{TemplateBinding VerticalAlignment}"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Selected">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource NavbarBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource InverseForeground}"/>
+                                <Setter TargetName="border" Property="Opacity" Value="0.95"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -49,11 +64,44 @@
         <Style x:Key="SubMenuButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0,8"/>
+            <Setter Property="Padding" Value="6,6"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Foreground" Value="#64748B"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Margin" Value="56,0,24,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="44,0,8,0"/>
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="MinWidth" Value="130"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Margin="12,2"
+                                Padding="8,4">
+                            <TextBlock Text="{TemplateBinding Content}"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="Center"
+                                      TextTrimming="CharacterEllipsis"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      FontSize="{TemplateBinding FontSize}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Selected">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource NavbarBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource InverseForeground}"/>
+                                <Setter TargetName="border" Property="Opacity" Value="0.95"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style x:Key="ToggleButtonStyle" TargetType="ToggleButton">
@@ -211,7 +259,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="border" Property="Background" Value="#1AFFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -231,13 +279,13 @@
                                 Height="40">
                             <Path x:Name="moonIcon"
                                   Data="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-                                  Fill="#94A3B8"
+                                  Fill="#FFFFFF"
                                   Width="20"
                                   Height="20"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#F1F5F9"/>
+                                <Setter TargetName="border" Property="Background" Value="#1AFFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -324,7 +372,7 @@
 
                 <DockPanel>
                     <!-- Logo -->
-                    <Image Source="/Front_essetrack;component/Assets/logo_login.png" 
+                    <Image Source="pack://application:,,,/Front_essetrack;component/Assets/logo_login.png" 
                            Height="45" 
                            Width="220"
                            HorizontalAlignment="Center"
@@ -340,16 +388,16 @@
                             <StackPanel Margin="0,0,0,0">
                                 <!-- Dashboards -->
                                 <Border Background="Transparent">
-                                    <Button Style="{StaticResource MenuButton}" Click="Dashboard_Click">
+                                    <Button x:Name="DashboardsButton" Style="{StaticResource MenuButton}" Click="Dashboard_Click">
                                         <Grid Width="192">
                                             <DockPanel LastChildFill="True">
                                                 <Path Data="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                                                      Fill="#64748B" 
-                                                      Width="20" Height="20"/>
+                                                    Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" 
+                                                    Width="20" Height="20"/>
                                                 <TextBlock Text="Dashboards" 
-                                                         Foreground="#64748B"
-                                                         FontSize="14"
-                                                         Margin="12,0,0,0"/>
+                                                       Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                                                       FontSize="14"
+                                                       Margin="12,0,0,0"/>
                                             </DockPanel>
                                         </Grid>
                                     </Button>
@@ -358,19 +406,19 @@
                                 <!-- Our Jobs avec sous-menus -->
                                 <Border Background="Transparent">
                                     <StackPanel>
-                                        <Button Style="{StaticResource MenuButton}" Click="ToggleJobsMenu">
+                                        <Button x:Name="OurJobsButton" Style="{StaticResource MenuButton}" Click="ToggleJobsMenu">
                                             <Grid Width="192">
                                                 <DockPanel LastChildFill="True">
-                                                    <Path Data="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
-                                                          Fill="#64748B" 
-                                                          Width="20" Height="20"/>
-                                                    <TextBlock Text="Our Jobs" 
-                                                             Foreground="#64748B"
+                                                        <Path Data="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                                                            Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" 
+                                                            Width="20" Height="20"/>
+                                                        <TextBlock Text="Our Jobs" 
+                                                             Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                                              FontSize="14"
                                                              Margin="12,0,0,0"/>
                                                     <TextBlock x:Name="JobsToggle" 
                                                              Text="+" 
-                                                             Foreground="#64748B"
+                                                             Foreground="{DynamicResource SecondaryForeground}"
                                                              FontSize="16"
                                                              FontWeight="SemiBold"
                                                              DockPanel.Dock="Right"
@@ -390,19 +438,19 @@
                                 <!-- Assets -->
                                 <Border Background="Transparent">
                                     <StackPanel>
-                                        <Button Style="{StaticResource MenuButton}" Click="ToggleAssetsMenu">
+                                        <Button x:Name="AssetsButton" Style="{StaticResource MenuButton}" Click="ToggleAssetsMenu">
                                             <Grid Width="192">
                                                 <DockPanel LastChildFill="True">
-                                                    <Path Data="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                                                          Fill="#64748B" 
-                                                          Width="20" Height="20"/>
-                                                    <TextBlock Text="Assets" 
-                                                             Foreground="#64748B"
+                                                        <Path Data="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                                                            Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" 
+                                                            Width="20" Height="20"/>
+                                                        <TextBlock Text="Assets" 
+                                                             Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                                              FontSize="14"
                                                              Margin="12,0,0,0"/>
                                                     <TextBlock x:Name="AssetsToggle" 
                                                              Text="+" 
-                                                             Foreground="#64748B"
+                                                             Foreground="{DynamicResource SecondaryForeground}"
                                                              FontSize="16"
                                                              FontWeight="SemiBold"
                                                              DockPanel.Dock="Right"
@@ -425,19 +473,19 @@
                                 <!-- Sync Queue -->
                                 <Border Background="Transparent">
                                     <StackPanel>
-                                        <Button Style="{StaticResource MenuButton}" Click="ToggleSyncMenu">
+                                        <Button x:Name="SyncQueueButton" Style="{StaticResource MenuButton}" Click="ToggleSyncMenu">
                                             <Grid Width="192">
                                                 <DockPanel LastChildFill="True">
-                                                    <Path Data="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                                          Fill="#64748B" 
-                                                          Width="20" Height="20"/>
-                                                    <TextBlock Text="Sync Queue" 
-                                                             Foreground="#64748B"
+                                                        <Path Data="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                                            Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" 
+                                                            Width="20" Height="20"/>
+                                                        <TextBlock Text="Sync Queue" 
+                                                             Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                                              FontSize="14"
                                                              Margin="12,0,0,0"/>
                                                     <TextBlock x:Name="SyncToggle" 
                                                              Text="+" 
-                                                             Foreground="#64748B"
+                                                             Foreground="{DynamicResource SecondaryForeground}"
                                                              FontSize="16"
                                                              FontWeight="SemiBold"
                                                              DockPanel.Dock="Right"
@@ -460,19 +508,19 @@
                                 <!-- Reports -->
                                 <Border Background="Transparent">
                                     <StackPanel>
-                                        <Button Style="{StaticResource MenuButton}" Click="ToggleReportsMenu">
+                                        <Button x:Name="ReportsButton" Style="{StaticResource MenuButton}" Click="ToggleReportsMenu">
                                             <Grid Width="192">
                                                 <DockPanel LastChildFill="True">
-                                                    <Path Data="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                                          Fill="#64748B" 
-                                                          Width="20" Height="20"/>
-                                                    <TextBlock Text="Reports" 
-                                                             Foreground="#64748B"
+                                                        <Path Data="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                                            Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" 
+                                                            Width="20" Height="20"/>
+                                                        <TextBlock Text="Reports" 
+                                                             Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                                              FontSize="14"
                                                              Margin="12,0,0,0"/>
                                                     <TextBlock x:Name="ReportsToggle" 
                                                              Text="+" 
-                                                             Foreground="#64748B"
+                                                             Foreground="{DynamicResource SecondaryForeground}"
                                                              FontSize="16"
                                                              FontWeight="SemiBold"
                                                              DockPanel.Dock="Right"
@@ -490,7 +538,7 @@
 
                             <!-- Copyright -->
                             <TextBlock Text="Copyright © 2025 EsseTrack Inc."
-                                     Foreground="#64748B"
+                                     Foreground="{DynamicResource SecondaryForeground}"
                                      FontSize="12"
                                      HorizontalAlignment="Left"
                                      Margin="24,32,24,24"/>
@@ -529,12 +577,12 @@
                                  Text="Hello Khalel" 
                                  FontSize="16" 
                                  FontWeight="SemiBold"
-                                 Foreground="{DynamicResource PrimaryForeground}"
+                                 Foreground="{DynamicResource InverseForeground}"
                                  Margin="0,0,0,4"/>
                         <TextBlock x:Name="CompanyText"
                                  Text="Company Name" 
                                  FontSize="14"
-                                 Foreground="{DynamicResource SecondaryForeground}"/>
+                                 Foreground="#E8F0ED"/>
                     </StackPanel>
 
                     <!-- Right Side Controls -->
@@ -547,7 +595,7 @@
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,32,0">
                             <TextBlock Text="Offline" 
                                      x:Name="OfflineText"
-                                     Foreground="#94A3B8"
+                                     Foreground="#E8F0ED"
                                      FontSize="14"
                                      VerticalAlignment="Center"
                                      Margin="0,0,8,0"/>
@@ -557,7 +605,7 @@
                                         Margin="0,0,8,0"/>
                             <TextBlock Text="Online"
                                      x:Name="OnlineText"
-                                     Foreground="#94A3B8"
+                                     Foreground="#E8F0ED"
                                      FontSize="14"
                                      VerticalAlignment="Center"/>
                         </StackPanel>
@@ -574,7 +622,7 @@
                                 Click="ToggleNotifications">
                             <Grid>
                                 <Path Data="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
-                                      Fill="#64748B"
+                                      Fill="#FFFFFF"
                                       Width="20"
                                       Height="20"/>
 
@@ -613,7 +661,7 @@
                                 Click="Settings_Click"
                                 Margin="0,0,24,0">
                             <Path Data="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                  Fill="#64748B"
+                                  Fill="#FFFFFF"
                                   Width="20"
                                   Height="20"/>
                         </Button>
@@ -769,7 +817,7 @@
                                             <Image x:Name="NavbarAvatar"
                                                    Width="32"
                                                    Height="32"
-                                                   Source="/Front_essetrack;component/Assets/Avatar_homme.png"
+                                                   Source="pack://application:,,,/Front_essetrack;component/Assets/Avatar_homme.png"
                                                    Stretch="UniformToFill"
                                                    RenderOptions.BitmapScalingMode="HighQuality">
                                                 <Image.Clip>

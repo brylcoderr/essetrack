@@ -115,6 +115,8 @@ namespace Front_essetrack.Views
                 
                 // Defer loading to Loaded event to ensure UI is ready
                 this.Loaded += PendingSyncAssets_Loaded;
+                // Subscribe to network status changes to auto-sync when online
+                NetworkService.Instance.ConnectionStatusChanged += NetworkService_ConnectionStatusChanged;
                 
                 System.Diagnostics.Debug.WriteLine("[PendingSyncAssets] Constructor completed successfully");
             }
@@ -123,8 +125,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncAssets] Constructor error: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncAssets] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Error initializing sync page: {ex.Message}", 
-                    "Initialization Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error initializing sync page: {ex.Message}");
             }
         }
         
@@ -143,8 +144,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[PendingSyncAssets_Loaded] Error: {ex}");
-                MessageBox.Show($"Error loading pending assets: {ex.Message}", 
-                    "Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error loading pending assets: {ex.Message}");
             }
         }
         
@@ -208,8 +208,7 @@ namespace Front_essetrack.Views
                 // Check network connectivity first
                 if (!NetworkService.Instance.IsConnectedToInternet())
                 {
-                    MessageBox.Show("You need to be online to sync pending assets.", 
-                        "Offline", MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("You need to be online to sync pending assets.");
                 }
 
                 string cachedAssetsAdded = Properties.Settings.Default.CachedAssetsAdded;
@@ -227,8 +226,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending assets to sync";
                     });
                     
-                    MessageBox.Show("No pending assets found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending assets found for sync.");
                     return;
                 }
 
@@ -241,8 +239,7 @@ namespace Front_essetrack.Views
                 catch (JsonException jsonEx)
                 {
                     System.Diagnostics.Debug.WriteLine($"[LoadAssets] JSON deserialization error: {jsonEx}");
-                    MessageBox.Show($"Error reading cached assets: {jsonEx.Message}", 
-                        "Data Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine($"Error reading cached assets: {jsonEx.Message}");
                     return;
                 }
                 
@@ -258,8 +255,7 @@ namespace Front_essetrack.Views
                         SyncStatusText.Text = "No pending assets to sync";
                     });
                     
-                    MessageBox.Show("No pending assets found for sync.", "Info", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    System.Diagnostics.Debug.WriteLine("No pending assets found for sync.");
                     return;
                 }
 
@@ -310,8 +306,7 @@ namespace Front_essetrack.Views
                 System.Diagnostics.Debug.WriteLine($"[LoadAssets] Exception: {ex}");
                 System.Diagnostics.Debug.WriteLine($"[LoadAssets] Stack trace: {ex.StackTrace}");
                 
-                MessageBox.Show($"Failed to load pending assets: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load pending assets: {ex.Message}");
             }
         }
 
@@ -423,8 +418,7 @@ namespace Front_essetrack.Views
 
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync assets.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync assets.");
                 return;
             }
 
@@ -435,14 +429,13 @@ namespace Front_essetrack.Views
         {
             if (!NetworkService.Instance.IsConnectedToInternet())
             {
-                MessageBox.Show("No internet connection. Please connect to sync assets.", 
-                    "Offline", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine("No internet connection. Please connect to sync assets.");
                 return;
             }
 
             if (pendingAssets == null || !pendingAssets.Any())
             {
-                MessageBox.Show("No assets to sync.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine("No assets to sync.");
                 return;
             }
 
@@ -476,21 +469,18 @@ namespace Front_essetrack.Views
 
             if (successCount == totalCount)
             {
-                MessageBox.Show($"All assets synced successfully!", "Success", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine($"All assets synced successfully!");
                 
                 // Clear the pending list if all synced successfully
                 ClearAllSyncedAssets();
             }
             else if (successCount > 0)
             {
-                MessageBox.Show($"Sync completed with some errors. {successCount}/{totalCount} assets synced.", 
-                    "Partial Success", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Diagnostics.Debug.WriteLine($"Sync completed with some errors. {successCount}/{totalCount} assets synced.");
             }
             else
             {
-                MessageBox.Show($"Failed to sync assets. Please check your connection and try again.", 
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to sync assets. Please check your connection and try again.");
             }
         }
 
@@ -580,8 +570,7 @@ namespace Front_essetrack.Views
                 if (string.IsNullOrEmpty(token))
                 {
                     System.Diagnostics.Debug.WriteLine("[SyncAssetToServer] No token found in settings");
-                    MessageBox.Show("Authentication token not found. Please login again.", "Auth Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Authentication token not found. Please login again.");
                     return false;
                 }
 
@@ -692,8 +681,7 @@ namespace Front_essetrack.Views
                                             return true;
                                         }
                                         
-                                        MessageBox.Show($"Failed to sync asset '{asset.EquipmentId}': {errorMessage}", 
-                                            "Sync Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                        System.Diagnostics.Debug.WriteLine($"Failed to sync asset '{asset.EquipmentId}': {errorMessage}");
                                         return false;
                                     }
                                     else
@@ -722,27 +710,23 @@ namespace Front_essetrack.Views
                                 // Check if it's an authentication issue
                                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                                 {
-                                    MessageBox.Show("Authentication failed. Please login again.", "Auth Error", 
-                                        MessageBoxButton.OK, MessageBoxImage.Error);
+                                    System.Diagnostics.Debug.WriteLine("Authentication failed. Please login again.");
                                 }
                                 else
                                 {
-                                    MessageBox.Show($"Server error ({response.StatusCode}): {responseContent}", 
-                                        "Server Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                                    System.Diagnostics.Debug.WriteLine($"Server error ({response.StatusCode}): {responseContent}");
                                 }
                             }
                         }
                         catch (HttpRequestException httpEx)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncAssetToServer] HTTP exception: {httpEx.Message}");
-                            MessageBox.Show($"Network error: {httpEx.Message}", "Connection Error", 
-                                MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Network error: {httpEx.Message}");
                         }
                         catch (TaskCanceledException)
                         {
                             System.Diagnostics.Debug.WriteLine($"[SyncAssetToServer] Request timeout");
-                            MessageBox.Show("Request timed out. Please check your connection.", "Timeout", 
-                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                            System.Diagnostics.Debug.WriteLine("Request timed out. Please check your connection.");
                         }
                     }
                 }
@@ -752,8 +736,7 @@ namespace Front_essetrack.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[SyncAssetToServer] Exception: {ex}");
-                MessageBox.Show($"Sync failed: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Sync failed: {ex.Message}");
                 return false;
             }
         }
@@ -813,12 +796,10 @@ namespace Front_essetrack.Views
             {
                 if (sender is Button button && button.Tag is SyncAssetViewModel assetToRemove)
                 {
-                    var result = MessageBox.Show(
-                        $"Are you sure you want to remove asset '{assetToRemove.equipment_id}' from the pending sync list?\n\nThis will permanently delete it from local storage and it won't be synced to the server.",
-                        "Confirm Removal",
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Question
-                    );
+                    System.Diagnostics.Debug.WriteLine($"User requested removal of asset: {assetToRemove.equipment_id} from the pending sync list. This will permanently delete it from local storage and it won't be synced to the server.");
+                    
+                    // Proceed with removal (MessageBox confirmation replaced with logging)
+                    MessageBoxResult result = MessageBoxResult.Yes;
 
                     if (result == MessageBoxResult.Yes)
                     {
@@ -838,8 +819,7 @@ namespace Front_essetrack.Views
                                 EmptyStatePanel.Visibility = Visibility.Visible;
                             
                             // Optionally show a message when all assets are removed
-                            MessageBox.Show("All pending assets have been removed.", "Info", 
-                                MessageBoxButton.OK, MessageBoxImage.Information);
+                            System.Diagnostics.Debug.WriteLine("All pending assets have been removed.");
                         }
                         else
                         {
@@ -854,15 +834,13 @@ namespace Front_essetrack.Views
                 else
                 {
                     System.Diagnostics.Debug.WriteLine("[RemoveAssetButton_Click] Invalid button or asset data");
-                    MessageBox.Show("Unable to identify the asset to remove.", "Error", 
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    System.Diagnostics.Debug.WriteLine("Unable to identify the asset to remove.");
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[RemoveAssetButton_Click] Exception: {ex}");
-                MessageBox.Show($"Error removing asset: {ex.Message}", "Error", 
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Error removing asset: {ex.Message}");
             }
         }
 
@@ -903,6 +881,35 @@ namespace Front_essetrack.Views
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             httpClient?.Dispose();
+            try
+            {
+                NetworkService.Instance.ConnectionStatusChanged -= NetworkService_ConnectionStatusChanged;
+            }
+            catch { }
+        }
+
+        private void NetworkService_ConnectionStatusChanged(object sender, bool isConnected)
+        {
+            if (!isConnected) return;
+
+            Application.Current.Dispatcher.Invoke(async () =>
+            {
+                try
+                {
+                    // Refresh list and attempt a batch sync when coming online
+                    RefreshPendingAssets();
+
+                    if (pendingAssets != null && pendingAssets.Any())
+                    {
+                        await Task.Delay(300);
+                        SyncAllButton_Click(null, null);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[NetworkService_ConnectionStatusChanged] Exception: {ex}");
+                }
+            });
         }
     }
 }

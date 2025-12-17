@@ -76,35 +76,49 @@ namespace Front_essetrack.Controls
 
         private void PopulateItems()
         {
-            MainComboBox.Items.Clear();
-            
-            // Ajouter l'option "Tous"
-            var allItem = new ComboBoxItem
+            try
             {
-                Content = "—",
-                Tag = "all"
-            };
-            allItem.Selected += AllItem_Selected;
-            MainComboBox.Items.Add(allItem);
+                MainComboBox.Items.Clear();
+                
+                // Ajouter l'option "Tous"
+                var allItem = new ComboBoxItem
+                {
+                    Content = "—",
+                    Tag = "all"
+                };
+                allItem.Selected += AllItem_Selected;
+                MainComboBox.Items.Add(allItem);
 
-            // Ajouter les éléments avec checkboxes
-            foreach (var item in Items)
+                // Ajouter les éléments avec checkboxes
+                if (Items != null)
+                {
+                    foreach (var item in Items)
+                    {
+                        // Create a fresh checkbox for each item - DO NOT REUSE
+                        var checkBox = new CheckBox
+                        {
+                            Content = item.Text,
+                            IsChecked = item.IsSelected,
+                            Margin = new Thickness(8, 4, 8, 4)
+                        };
+                        
+                        // Create event handlers that properly capture the item
+                        var currentItem = item;
+                        checkBox.Checked += (s, e) => Item_Checked(currentItem, true);
+                        checkBox.Unchecked += (s, e) => Item_Checked(currentItem, false);
+
+                        var comboBoxItem = new ComboBoxItem
+                        {
+                            Content = checkBox,
+                            Tag = item
+                        };
+                        MainComboBox.Items.Add(comboBoxItem);
+                    }
+                }
+            }
+            catch (Exception ex)
             {
-                var checkBox = new CheckBox
-                {
-                    Content = item.Text,
-                    IsChecked = item.IsSelected,
-                    Margin = new Thickness(8, 4, 8, 4)
-                };
-                checkBox.Checked += (s, e) => Item_Checked(item, true);
-                checkBox.Unchecked += (s, e) => Item_Checked(item, false);
-
-                var comboBoxItem = new ComboBoxItem
-                {
-                    Content = checkBox,
-                    Tag = item
-                };
-                MainComboBox.Items.Add(comboBoxItem);
+                System.Diagnostics.Debug.WriteLine($"Error in PopulateItems: {ex.Message}");
             }
         }
 

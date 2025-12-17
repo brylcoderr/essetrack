@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -44,7 +44,7 @@ namespace Front_essetrack.Views
         public ObservableCollection<CommentViewModel> Comments { get; set; } = new ObservableCollection<CommentViewModel>();
         public bool FromAssignedJobs { get; set; } = false;
 
-        public AssetPageDetails(AssetViewModel asset, bool fromAssignedJobs = false, AssignedJobViewModel fromAssignedJob = null)
+        public AssetPageDetails(AssetViewModel asset, bool fromAssignedJobs = false, AssignedJobViewModel? fromAssignedJob = null)
         {
             InitializeComponent();
             Asset = asset ?? throw new ArgumentNullException(nameof(asset));
@@ -84,17 +84,17 @@ namespace Front_essetrack.Views
                 {
                     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-                    // ✅ 1. Fetch Reports for this Asset
+                    // ? 1. Fetch Reports for this Asset
                     using (var reportForm = new MultipartFormDataContent())
                     {
-                        reportForm.Add(new StringContent("getReportsforAssetID"), "action");
-                        reportForm.Add(new StringContent(Asset.Id.ToString()), "asset_id");
+                        reportForm.Add(new StringContent("getReportsforAssetID"));
+                        reportForm.Add(new StringContent(Asset.Id.ToString()));
 
                         HttpResponseMessage reportResponse = await client.PostAsync(apiUrl, reportForm);
                         string reportJson = await reportResponse.Content.ReadAsStringAsync();
 
                         // Debug log
-                        // MessageBox.Show($"Raw Report JSON: {reportJson}", "Debug", MessageBoxButton.OK, MessageBoxImage.Information);
+                        // System.Diagnostics.Debug.WriteLine($"Raw Report JSON: {reportJson}");
 
                         Reports.Clear();
                         _allReports.Clear();
@@ -105,7 +105,7 @@ namespace Front_essetrack.Views
 
                             if (reportsApi?.data != null && reportsApi.data.Any())
                             {
-                                // ✅ 2. For each report, fetch detailed information using its token
+                                // ? 2. For each report, fetch detailed information using its token
                                 foreach (var reportApi in reportsApi.data)
                                 {
                                     if (!string.IsNullOrEmpty(reportApi.token))
@@ -135,7 +135,7 @@ namespace Front_essetrack.Views
                                         catch (Exception detailEx)
                                         {
                                             // If fetching details fails, create a basic report with available info
-                                            MessageBox.Show($"Failed to fetch details for report {reportApi.token}: {detailEx.Message}", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                            System.Diagnostics.Debug.WriteLine($"Failed to fetch details for report {reportApi.token}: {detailEx.Message}");
                                             
                                             var basicReportViewModel = new ReportViewModel
                                             {
@@ -156,27 +156,27 @@ namespace Front_essetrack.Views
                             }
                             else
                             {
-                                // ✅ No reports found
-                                MessageBox.Show("No reports found for this asset.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                // ? No reports found
+                                System.Diagnostics.Debug.WriteLine("No reports found for this asset.");
                             }
                         }
                         catch (Exception parseEx)
                         {
-                            MessageBox.Show($"Failed to parse reports JSON: {parseEx.Message}", "Parse Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Failed to parse reports JSON: {parseEx.Message}");
                         }
                     }
 
                     UpdateReportsEmptyState();
 
-                    // ✅ 3. Fetch NCRs
+                    // ? 3. Fetch NCRs
                     using (var ncrForm = new MultipartFormDataContent())
                     {
-                        ncrForm.Add(new StringContent("getNCRs"), "action");
+                        ncrForm.Add(new StringContent("getNCRs"));
 
                         HttpResponseMessage ncrResponse = await client.PostAsync(apiUrl, ncrForm);
                         string ncrJson = await ncrResponse.Content.ReadAsStringAsync();
 
-                        MessageBox.Show($"Raw NCR JSON: {ncrJson}", "Debug", MessageBoxButton.OK, MessageBoxImage.Information);
+                        System.Diagnostics.Debug.WriteLine($"Raw NCR JSON: {ncrJson}");
 
                         try
                         {
@@ -227,36 +227,36 @@ namespace Front_essetrack.Views
                                 }
                                 else
                                 {
-                                    MessageBox.Show("No NCRs found for this asset.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                                    System.Diagnostics.Debug.WriteLine("No NCRs found for this asset.");
                                 }
                             }
                         }
                         catch (Exception parseEx)
                         {
-                            MessageBox.Show($"Failed to parse NCRs JSON: {parseEx.Message}", "Parse Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            System.Diagnostics.Debug.WriteLine($"Failed to parse NCRs JSON: {parseEx.Message}");
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load reports/NCRs: {ex.Message}\nStack Trace: {ex.StackTrace}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Diagnostics.Debug.WriteLine($"Failed to load reports/NCRs: {ex.Message}\nStack Trace: {ex.StackTrace}");
             }
         }
 
-        // ✅ Helper method to fetch report details by token
+        // ? Helper method to fetch report details by token
         private async Task<CompanyAssetRepReport> GetReportDetailsByToken(HttpClient client, string apiUrl, string reportToken)
         {
             using (var detailForm = new MultipartFormDataContent())
             {
-                detailForm.Add(new StringContent("getCompanyAssetDetails"), "action");
-                detailForm.Add(new StringContent(reportToken), "token");
+                detailForm.Add(new StringContent("getCompanyAssetDetails"));
+                detailForm.Add(new StringContent(reportToken));
 
                 HttpResponseMessage detailResponse = await client.PostAsync(apiUrl, detailForm);
                 string detailJson = await detailResponse.Content.ReadAsStringAsync();
 
                 // Debug log for detail response
-                 MessageBox.Show($"Raw Detail JSON for token {reportToken}: {detailJson}", "Debug", MessageBoxButton.OK, MessageBoxImage.Information);
+                 System.Diagnostics.Debug.WriteLine($"Raw Detail JSON for token {reportToken}: {detailJson}");
 
                 if (detailResponse.IsSuccessStatusCode && !string.IsNullOrEmpty(detailJson))
                 {
@@ -267,7 +267,7 @@ namespace Front_essetrack.Views
                         {
                             string rep_details_json = JsonConvert.SerializeObject(detailResponse_obj.data.company_asset_rep_report);
                             var reportDetails = JsonConvert.DeserializeObject<CompanyAssetRepReport>(rep_details_json);
-                            return reportDetails;
+                            return reportDetails ?? throw new Exception("Failed to deserialize report details");
                             
                         }
                         else
@@ -340,7 +340,7 @@ namespace Front_essetrack.Views
             if (string.IsNullOrEmpty(propertyName))
                 return string.Empty;
 
-            string spacedName = Regex.Replace(propertyName, "(\\B[A-Z])", " $1");
+            string spacedName = Regex.Replace(propertyName, @"(\B[A-Z])", " $1");
             return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(spacedName.Replace("_", " "));
         }
 
@@ -355,15 +355,15 @@ namespace Front_essetrack.Views
                 var filePath = dialog.FileName;
                 var fileName = System.IO.Path.GetFileName(filePath);
                 var fileType = System.IO.Path.GetExtension(filePath)?.TrimStart('.').ToUpper();
-                string imagePreview = null;
+                string? imagePreview = null;
                 if (fileType == "JPG" || fileType == "JPEG" || fileType == "PNG" || fileType == "BMP" || fileType == "GIF")
                     imagePreview = filePath;
                 else
-                    imagePreview = "🗎";
+                    imagePreview = "??";
                 Asset.AssetFiles.Add(new AssetFileViewModel
                 {
                     Title = fileName,
-                    Type = fileType,
+                    Type = fileType ?? "Unknown",
                     Image = imagePreview
                 });
             }
@@ -504,12 +504,12 @@ namespace Front_essetrack.Views
         {
             if (sender is Button btn && btn.DataContext is NcrApiData ncr)
             {
-                MessageBox.Show($"Viewing NCR with ID: {ncr.Id}", "NCR Details", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Diagnostics.Debug.WriteLine($"Viewing NCR with ID: {ncr.Id}");
             }
         }
     }
 
-    // ✅ Classes to handle the detail response based on actual API structure
+    // ? Classes to handle the detail response based on actual API structure
     public class ReportDetailResponse
     {
         public int status { get; set; }

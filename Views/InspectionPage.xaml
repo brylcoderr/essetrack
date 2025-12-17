@@ -991,7 +991,7 @@
                             Height="40" 
                             Width="180"
                             Margin="0,0,10,0"
-                            Click="AddPicture_Click">
+                            Click="ExportReportPDF_Click">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border Background="{TemplateBinding Background}"
@@ -1011,7 +1011,7 @@
                             Height="40" 
                             Width="140"
                             Margin="0,0,10,0"
-                            Click="BackButton_Click">
+                            Click="SaveReport_Click">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border Background="{TemplateBinding Background}"
@@ -1030,7 +1030,7 @@
                             Foreground="White"
                             Height="40" 
                             Width="170"
-                            Click="AddVEInspection_Click">
+                            Click="SubmitForReview_Click">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border Background="{TemplateBinding Background}"
@@ -1757,14 +1757,16 @@
                                         <ComboBox Grid.Column="0" 
                                                 Style="{StaticResource CustomComboBoxStyle}"
                                                 ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}"
-                                                SelectedItem="{Binding Side}"
+                                                ItemsSource="{Binding SideOptions}"
+                                                SelectedItem="{Binding Side, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Margin="0,0,16,0">
                                         </ComboBox>
 
                                         <ComboBox Grid.Column="1" 
                                                 Style="{StaticResource CustomComboBoxStyle}"
                                                 ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}"
-                                                SelectedItem="{Binding Service}"
+                                                ItemsSource="{Binding ServiceOptions}"
+                                                SelectedItem="{Binding Service, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Margin="0,0,16,0">
                                         </ComboBox>
 
@@ -1776,7 +1778,8 @@
                                         <ComboBox Grid.Column="3" 
                                                 Style="{StaticResource CustomComboBoxStyle}"
                                                 ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}"
-                                                SelectedItem="{Binding DesignPressureUnit}"
+                                                ItemsSource="{Binding PressureUnitOptions}"
+                                                SelectedItem="{Binding PressureUnit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Margin="0,0,16,0">
                                         </ComboBox>
 
@@ -1788,7 +1791,8 @@
                                         <ComboBox Grid.Column="5" 
                                                 Style="{StaticResource CustomComboBoxStyle}"
                                                 ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}"
-                                                SelectedItem="{Binding DesignTempUnit}"
+                                                ItemsSource="{Binding TempUnitOptions}"
+                                                SelectedItem="{Binding TempUnit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Margin="0,0,16,0">
                                         </ComboBox>
 
@@ -1800,14 +1804,16 @@
                                         <ComboBox Grid.Column="7" 
                                                 Style="{StaticResource CustomComboBoxStyle}"
                                                 ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}"
-                                                SelectedItem="{Binding Unit}"
+                                                ItemsSource="{Binding UnitOptions}"
+                                                SelectedItem="{Binding Unit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Margin="0,0,16,0">
                                         </ComboBox>
 
                                         <ComboBox Grid.Column="8" 
                                                 Style="{StaticResource CustomComboBoxStyle}"
                                                 ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}"
-                                                SelectedItem="{Binding Efficiency}"
+                                                ItemsSource="{Binding EfficiencyOptions}"
+                                                SelectedItem="{Binding Efficiency, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 Margin="0,0,16,0">
                                         </ComboBox>
 
@@ -1922,30 +1928,13 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <ComboBox Grid.Column="0" SelectedItem="{Binding Side, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                    <ComboBoxItem Content="Shell"/>
-                                    <ComboBoxItem Content="Head"/>
-                                    <ComboBoxItem Content="Nozzle"/>
+                                <ComboBox Grid.Column="0" ItemsSource="{Binding FlangeRateSideOptions}" SelectedItem="{Binding Side, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                 </ComboBox>
-                                <ComboBox Grid.Column="1" SelectedItem="{Binding Service, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                    <ComboBoxItem Content="Sour Gas"/>
-                                    <ComboBoxItem Content="Sweet Gas"/>
-                                    <ComboBoxItem Content="Water"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding ServiceOptions}" SelectedItem="{Binding Service, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                 </ComboBox>
-                                <ComboBox Grid.Column="2" SelectedItem="{Binding FlangeRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                    <ComboBoxItem Content="150"/>
-                                    <ComboBoxItem Content="300"/>
-                                    <ComboBoxItem Content="600"/>
-                                    <ComboBoxItem Content="900"/>
-                                    <ComboBoxItem Content="1500"/>
-                                    <ComboBoxItem Content="2500"/>
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding FlangeRateOptions}" SelectedItem="{Binding FlangeRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                 </ComboBox>
-                                <ComboBox Grid.Column="3" SelectedItem="{Binding TemperatureF, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                    <ComboBoxItem Content="100"/>
-                                    <ComboBoxItem Content="200"/>
-                                    <ComboBoxItem Content="300"/>
-                                    <ComboBoxItem Content="400"/>
-                                    <ComboBoxItem Content="500"/>
+                                <ComboBox Grid.Column="3" ItemsSource="{Binding TemperatureOptions}" SelectedItem="{Binding Temperature, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                 </ComboBox>
                                 <TextBox Grid.Column="4" Text="{Binding PressurePSI, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" Style="{StaticResource CustomTextBoxStyle}"/>
                             </Grid>
@@ -2055,39 +2044,20 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <!-- Components -->
-                                <ComboBox Grid.Column="0" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" SelectedValue="{Binding Components}" Margin="0,0,16,0">
-                                    <ComboBoxItem Content="Shell"/>
-                                    <ComboBoxItem Content="Channel"/>
-                                    <ComboBoxItem Content="Tube"/>
-                                    <ComboBoxItem Content="Process"/>
-                                    <ComboBoxItem Content="Utility"/>
-                                    <ComboBoxItem Content="Other"/>
+                                <ComboBox Grid.Column="0" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" ItemsSource="{Binding ComponentsOptions}" SelectedItem="{Binding Component, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0">
                                 </ComboBox>
                                 <!-- Type (ComboBox) -->
-                                <ComboBox Grid.Column="1" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" SelectedValue="{Binding Type}" Margin="0,0,16,0">
-                                    <ComboBoxItem Content="Pipe"/>
-                                    <ComboBoxItem Content="Plate"/>
-                                    <ComboBoxItem Content="Forging"/>
-                                    <ComboBoxItem Content="Casting"/>
-                                    <ComboBoxItem Content="Other"/>
+                                <ComboBox Grid.Column="1" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0">
                                 </ComboBox>
                                 <!-- Material -->
-                                <ComboBox Grid.Column="2" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" SelectedValue="{Binding Material}" Margin="0,0,16,0">
-                                    <ComboBoxItem Content="SA106-B"/>
-                                    <ComboBoxItem Content="SA516-70"/>
-                                    <ComboBoxItem Content="SA105"/>
-                                    <ComboBoxItem Content="SA234-WPB"/>
-                                    <ComboBoxItem Content="Other"/>
+                                <ComboBox Grid.Column="2" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" ItemsSource="{Binding MaterialOptions}" SelectedItem="{Binding Material, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0">
                                 </ComboBox>
                                 <!-- Nominal (in) -->
                                 <TextBox Grid.Column="3" Text="{Binding Nominal}" Style="{StaticResource CustomTextBoxStyle}" Margin="0,0,16,0"/>
                                 <!-- Diameter Value (in) : TextBox centré -->
                                 <TextBox Grid.Column="4" Text="{Binding DiameterValue}" Style="{StaticResource CustomTextBoxStyle}" HorizontalContentAlignment="Center" Margin="0,0,8,0"/>
                                 <!-- Diameter Type : ComboBox -->
-                                <ComboBox Grid.Column="5" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" SelectedValue="{Binding DiameterType}" Margin="8,0,16,0">
-                                    <ComboBoxItem Content="Outside"/>
-                                    <ComboBoxItem Content="Inside"/>
-                                    <ComboBoxItem Content="Nominal"/>
+                                <ComboBox Grid.Column="5" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" ItemsSource="{Binding DiameterTypeOptions}" SelectedItem="{Binding DiameterType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="8,0,16,0">
                                 </ComboBox>
                                 <!-- Comments -->
                                 <TextBox Grid.Column="6" Text="{Binding Comments}" Style="{StaticResource CustomTextBoxStyle}" Margin="0,0,16,0"/>
@@ -2599,28 +2569,14 @@
                                             <ColumnDefinition Width="160"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox Grid.Column="0" Text="{Binding CML}" Style="{StaticResource CustomTextBoxStyle}"/>
-                                        <ComboBox Grid.Column="1" SelectedItem="{Binding Side}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content=""/>
-                                            <ComboBoxItem Content="Inlet"/>
-                                            <ComboBoxItem Content="Outlet"/>
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding SideOptions}" SelectedItem="{Binding Side, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
-                                        <ComboBox Grid.Column="2" SelectedItem="{Binding Shape}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content=""/>
-                                            <ComboBoxItem Content="45° Elt"/>
-                                            <ComboBoxItem Content="90° Elt"/>
-                                            <ComboBoxItem Content="Straight"/>
+                                        <ComboBox Grid.Column="2" ItemsSource="{Binding ShapeOptions}" SelectedItem="{Binding Shape, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
-                                        <ComboBox Grid.Column="3" SelectedItem="{Binding Type}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content=""/>
-                                            <ComboBoxItem Content="Nozzle"/>
-                                            <ComboBoxItem Content="Branch"/>
+                                        <ComboBox Grid.Column="3" ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
                                         <TextBox Grid.Column="4" Text="{Binding Diameter}" Style="{StaticResource CustomTextBoxStyle}"/>
-                                        <ComboBox Grid.Column="5" SelectedItem="{Binding Schedule}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content=""/>
-                                            <ComboBoxItem Content="5s"/>
-                                            <ComboBoxItem Content="10s"/>
-                                            <ComboBoxItem Content="40"/>
+                                        <ComboBox Grid.Column="5" ItemsSource="{Binding ScheduleOptions}" SelectedItem="{Binding Schedule, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
                                         <TextBox Grid.Column="6" Text="{Binding Nominal}" Style="{StaticResource CustomTextBoxStyle}"/>
                                         <TextBox Grid.Column="7" Text="{Binding Tmin}" Style="{StaticResource CustomTextBoxStyle}"/>
@@ -2714,20 +2670,14 @@
                                             <ColumnDefinition Width="160"/>
                                             <ColumnDefinition Width="80"/>
                                         </Grid.ColumnDefinitions>
-                                        <ComboBox Grid.Column="0" SelectedItem="{Binding Components}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content="Header Box"/>
-                                            <ComboBoxItem Content="Other"/>
+                                        <ComboBox Grid.Column="0" ItemsSource="{Binding HeaderBoxComponentsOptions}" SelectedItem="{Binding Component, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
-                                        <ComboBox Grid.Column="1" SelectedItem="{Binding Material}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content="SA106-B"/>
-                                            <ComboBoxItem Content="Other"/>
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding MaterialOptions}" SelectedItem="{Binding Material, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
                                         <TextBox Grid.Column="2" Text="{Binding Nominal}" Style="{StaticResource CustomTextBoxStyle}"/>
                                         <TextBox Grid.Column="3" Text="{Binding ShortDiameter}" Style="{StaticResource CustomTextBoxStyle}"/>
                                         <TextBox Grid.Column="4" Text="{Binding LongDiameter}" Style="{StaticResource CustomTextBoxStyle}"/>
-                                        <ComboBox Grid.Column="5" SelectedItem="{Binding Unit}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content="Inches"/>
-                                            <ComboBoxItem Content="mm"/>
+                                        <ComboBox Grid.Column="5" ItemsSource="{Binding UnitOptions}" SelectedItem="{Binding Unit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
                                         <TextBox Grid.Column="6" Text="{Binding Comments}" Style="{StaticResource CustomTextBoxStyle}"/>
                                         <Button Grid.Column="7" Content="X" Click="DeleteComponentRow_Click" Style="{StaticResource DeleteButtonStyle}" Width="32" Height="32"/>
@@ -2931,15 +2881,9 @@
                                             <ColumnDefinition Width="100"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox Grid.Column="0" Text="{Binding CML}" Style="{StaticResource CustomTextBoxStyle}"/>
-                                        <ComboBox Grid.Column="1" SelectedItem="{Binding Side}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content=""/>
-                                            <ComboBoxItem Content="Inlet"/>
-                                            <ComboBoxItem Content="Outlet"/>
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding SideOptions}" SelectedItem="{Binding Side, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
-                                        <ComboBox Grid.Column="2" SelectedItem="{Binding Component}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                            <ComboBoxItem Content=""/>
-                                            <ComboBoxItem Content="Header Box"/>
-                                            <ComboBoxItem Content="Other"/>
+                                        <ComboBox Grid.Column="2" ItemsSource="{Binding ComponentOptions}" SelectedItem="{Binding Component, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                         </ComboBox>
                                         <TextBox Grid.Column="3" Text="{Binding Nominal}" Style="{StaticResource CustomTextBoxStyle}"/>
                                         <TextBox Grid.Column="4" Text="{Binding Tmin}" Style="{StaticResource CustomTextBoxStyle}"/>
@@ -3785,15 +3729,9 @@
                                                 <ColumnDefinition Width="100"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBox Grid.Column="0" Text="{Binding CML}" Style="{StaticResource CustomTextBoxStyle}"/>
-                                            <ComboBox Grid.Column="1" SelectedItem="{Binding Side}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                                <ComboBoxItem Content=""/>
-                                                <ComboBoxItem Content="Inlet"/>
-                                                <ComboBoxItem Content="Outlet"/>
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding SideOptions}" SelectedItem="{Binding Side, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                             </ComboBox>
-                                            <ComboBox Grid.Column="2" SelectedItem="{Binding Component}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
-                                                <ComboBoxItem Content=""/>
-                                                <ComboBoxItem Content="Header Box"/>
-                                                <ComboBoxItem Content="Other"/>
+                                            <ComboBox Grid.Column="2" ItemsSource="{Binding ComponentOptions}" SelectedItem="{Binding Component, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}">
                                             </ComboBox>
                                             <TextBox Grid.Column="3" Text="{Binding Nominal}" Style="{StaticResource CustomTextBoxStyle}"/>
                                             <TextBox Grid.Column="4" Text="{Binding Tmin}" Style="{StaticResource CustomTextBoxStyle}"/>
